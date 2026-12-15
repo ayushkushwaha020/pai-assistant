@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="PAI ASSISTANT Overview Card">
+  <rect width="1200" height="630" fill="#070b14"/>
+  <rect x="48" y="48" width="1104" height="534" rx="24" fill="#0d1424" stroke="#1e293b" stroke-width="3"/>
+  <text x="96" y="210" fill="#3b82f6" font-family="Segoe UI, sans-serif" font-size="28" font-weight="700">LOCAL-FIRST AUTONOMOUS AI OPERATING SYSTEM</text>
+  <text x="96" y="295" fill="#f1f5f9" font-family="Segoe UI, sans-serif" font-size="72" font-weight="800">PAI ASSISTANT</text>
+  <text x="96" y="365" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="32">Your Private AI. Your Business. Your Control.</text>
+  <text x="96" y="445" fill="#10b981" font-family="Segoe UI, sans-serif" font-size="26" font-weight="600">EffectProof Assurance Engine • Local Ollama/llama.cpp • Tauri 2 + FastAPI + Flutter</text>
+</svg>

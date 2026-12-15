@@ -5,16 +5,22 @@
 - **Tagline:** "Your Private AI. Your Business. Your Control." / "Think. Protect. Execute. Verify. Evolve."
 - **Repository Root:** `F:\anti gravity\pai-assistant`
 - **Git Branch:** `main`
-- **GitHub Remote (`origin`):** Not configured yet (remind maintainer to create repository and set `origin`)
+- **GitHub Remote (`origin`):** `https://github.com/ayushkushwaha020/pai-assistant.git`
+- **Public GitHub URL:** `https://github.com/ayushkushwaha020/pai-assistant`
 
 ## Creation & Maintainer Info
 - **Created:** 2026-12-16 02:08:10 +0530
-- **Maintainer / Author:** Ayush Kushwaha (`ayushkush880@gmail.com`)
+- **Maintainer / Author:** Ayush Kushwaha (`ayushkush880@gmail.com` / `@ayushkushwaha020`)
 
 ## Commit History
-- **Total Commits (including ledger commit):** 2
+- **Total Commits (including GitHub upload SEO & ledger commit):** 3
 1. `a9debe95518c7607ff09a1eb1608f943fe6d02bc` | `2026-12-16 02:08:10 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat: implement PAI ASSISTANT monorepo, EffectProof engine, agents, and UI`
-2. Latest commit: `docs: add root agent.md ledger and ignore tsbuildinfo`
+2. `6c61df66055cbb258990d2c8a8cadbac98a92b39` | `2026-12-16 02:08:37 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `docs: add root agent.md ledger and ignore tsbuildinfo`
+3. Latest commit: `chore: seo fixes and update agent.md for GitHub upload`
+
+## SEO Audit Summary
+- Added full SEO, Open Graph, Twitter Card, favicon (`public/icon.svg`), preview card (`public/og-card.svg`), `public/robots.txt`, JSON-LD `SoftwareApplication` schema, and semantic `<noscript>` fallback in `desktop/index.html`.
+- Configured explicit vendor bundle chunking (`vendor_react`, `vendor_charts`, `vendor_icons`) in `desktop/vite.config.ts`.
 
 ## Commands Used
 - **Python Backend Setup:**
