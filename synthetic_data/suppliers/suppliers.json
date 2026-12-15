@@ -1,0 +1,38 @@
+[
+  {
+    "id": "SUP-001",
+    "organization_id": "org-nova-commerce",
+    "name": "Apex Precision Logistics",
+    "contact_email": "billing@apexprecision.example",
+    "category": "Primary Component Logistics",
+    "payment_terms": "Net-30",
+    "bank_account_last4": "4410",
+    "status": "ACTIVE",
+    "reliability_score": 0.94,
+    "notes": "Key supplier for NC-PRO-X1 chassis assemblies."
+  },
+  {
+    "id": "SUP-002",
+    "organization_id": "org-nova-commerce",
+    "name": "Meridian Packaging Co",
+    "contact_email": "orders@meridianpack.example",
+    "category": "Packaging & Fulfillment",
+    "payment_terms": "Net-15",
+    "bank_account_last4": "8821",
+    "status": "ACTIVE",
+    "reliability_score": 0.89,
+    "notes": "Handles protective shipping cartons."
+  },
+  {
+    "id": "SUP-003",
+    "organization_id": "org-nova-commerce",
+    "name": "Veltrix Electronics Supply",
+    "contact_email": "support@veltrix-supply.example",
+    "category": "Microcontroller & Sensor Vendor",
+    "payment_terms": "Net-30",
+    "bank_account_last4": "1190",
+    "status": "FLAGGED_REVIEW",
+    "reliability_score": 0.78,
+    "notes": "Verify any bank detail change via out-of-band phone call."
+  }
+]

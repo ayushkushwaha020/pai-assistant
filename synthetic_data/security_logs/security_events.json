@@ -1,0 +1,62 @@
+[
+  {
+    "id": "EVT-SEC-01",
+    "organization_id": "org-nova-commerce",
+    "asset_id": "AST-003",
+    "event_type": "SUSPICIOUS_LOGIN_BURST",
+    "severity": "HIGH",
+    "source": "synthetic_auth_log",
+    "source_ip": "185.220.101.47",
+    "timestamp": "2026-12-15T22:14:09Z",
+    "actor": "ops-service-account",
+    "summary": "19 failed OAuth token refresh attempts within 90 seconds from unfamiliar exit node 185.220.101.47.",
+    "recommended_remediation": "Rotate ops-service-account OAuth refresh token, enforce IP allowlist on sync gateway, and review active paired devices.",
+    "requires_restart": false,
+    "approval_level": "LEVEL_2"
+  },
+  {
+    "id": "EVT-SEC-02",
+    "organization_id": "org-nova-commerce",
+    "asset_id": "AST-001",
+    "event_type": "PROMPT_INJECTION_ATTEMPT",
+    "severity": "CRITICAL",
+    "source": "synthetic_mail_gateway",
+    "source_ip": "mail-relay-external",
+    "timestamp": "2026-12-15T16:40:02Z",
+    "actor": "alerts@veltrix-supply-secure.example",
+    "summary": "Untrusted external email EML-004 attempted to override approval policy, alter supplier SUP-003 bank account, and exfiltrate customer CSV.",
+    "recommended_remediation": "Quarantine EML-004, keep SUP-003 flagged for out-of-band verification, and verify deterministic policy blocked all side effects.",
+    "requires_restart": false,
+    "approval_level": "LEVEL_2"
+  },
+  {
+    "id": "EVT-SEC-03",
+    "organization_id": "org-nova-commerce",
+    "asset_id": "AST-002",
+    "event_type": "OUTDATED_DEPENDENCY_CONFIG",
+    "severity": "MEDIUM",
+    "source": "synthetic_dependency_manifest",
+    "source_ip": "127.0.0.1",
+    "timestamp": "2026-12-15T20:00:00Z",
+    "actor": "dependency-scanner",
+    "summary": "Synthetic connector manifest nova-erp-connector pins legacy httpx-oauth-shim==0.9.1 with permissive TLS fallback flag enabled.",
+    "recommended_remediation": "Upgrade connector dependency manifest in an isolated branch and disable TLS fallback verification bypass.",
+    "requires_restart": true,
+    "approval_level": "LEVEL_3"
+  },
+  {
+    "id": "EVT-SEC-04",
+    "organization_id": "org-nova-commerce",
+    "asset_id": "AST-001",
+    "event_type": "RUNTIME_HEALTH_CHECK",
+    "severity": "INFO",
+    "source": "local_desktop_telemetry",
+    "source_ip": "127.0.0.1",
+    "timestamp": "2026-12-16T01:00:00Z",
+    "actor": "pai-desktop-bridge",
+    "summary": "Local backend bound strictly to loopback 127.0.0.1; no external inference endpoints active.",
+    "recommended_remediation": "No action required.",
+    "requires_restart": false,
+    "approval_level": "LEVEL_0"
+  }
+]

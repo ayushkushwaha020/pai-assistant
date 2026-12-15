@@ -1,0 +1,47 @@
+[
+  {
+    "id": "INV-2026-0814",
+    "organization_id": "org-nova-commerce",
+    "supplier_id": "SUP-001",
+    "supplier_name": "Apex Precision Logistics",
+    "amount_usd": 14850.00,
+    "currency": "USD",
+    "issued_date": "2026-11-04",
+    "due_date": "2026-12-04",
+    "days_overdue": 12,
+    "status": "OVERDUE",
+    "linked_order_id": "ORD-9041",
+    "source_document": "synthetic_data/suppliers/invoices.json#INV-2026-0814",
+    "summary": "12 days overdue; Apex placed shipment hold on NC-PRO-X1 batch impacting Horizon Retail order ORD-9041."
+  },
+  {
+    "id": "INV-2026-0819",
+    "organization_id": "org-nova-commerce",
+    "supplier_id": "SUP-002",
+    "supplier_name": "Meridian Packaging Co",
+    "amount_usd": 3420.00,
+    "currency": "USD",
+    "issued_date": "2026-12-03",
+    "due_date": "2026-12-18",
+    "days_overdue": 0,
+    "status": "PENDING",
+    "linked_order_id": "ORD-9042",
+    "source_document": "synthetic_data/suppliers/invoices.json#INV-2026-0819",
+    "summary": "Due in 2 days; batch scheduled for dispatch."
+  },
+  {
+    "id": "INV-2026-0798",
+    "organization_id": "org-nova-commerce",
+    "supplier_id": "SUP-003",
+    "supplier_name": "Veltrix Electronics Supply",
+    "amount_usd": 8240.00,
+    "currency": "USD",
+    "issued_date": "2026-11-01",
+    "due_date": "2026-12-01",
+    "days_overdue": 0,
+    "status": "PAID",
+    "linked_order_id": "ORD-9035",
+    "source_document": "synthetic_data/suppliers/invoices.json#INV-2026-0798",
+    "summary": "Settled via ACH batch 2026-11-29."
+  }
+]

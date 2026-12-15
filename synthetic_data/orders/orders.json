@@ -1,0 +1,44 @@
+[
+  {
+    "id": "ORD-9041",
+    "organization_id": "org-nova-commerce",
+    "customer_id": "CUST-101",
+    "customer_name": "Horizon Retail (Elena Rostova)",
+    "customer_email": "elena.rostova@horizonretail.example",
+    "sku": "NC-PRO-X1",
+    "quantity": 120,
+    "order_value_usd": 35880.00,
+    "promised_ship_date": "2026-12-13",
+    "status": "DELAYED",
+    "delay_reason": "Upstream supplier hold from Apex Precision Logistics due to overdue invoice INV-2026-0814.",
+    "customer_notified": false
+  },
+  {
+    "id": "ORD-9042",
+    "organization_id": "org-nova-commerce",
+    "customer_id": "CUST-104",
+    "customer_name": "Vance Studio (Marcus Vance)",
+    "customer_email": "marcus@vancestudio.example",
+    "sku": "NC-PRO-X1",
+    "quantity": 45,
+    "order_value_usd": 13455.00,
+    "promised_ship_date": "2026-12-14",
+    "status": "DELAYED",
+    "delay_reason": "Packaging dispatch queue delay at Meridian Packaging Co.",
+    "customer_notified": false
+  },
+  {
+    "id": "ORD-9045",
+    "organization_id": "org-nova-commerce",
+    "customer_id": "CUST-107",
+    "customer_name": "Solaris Labs (Priya Patel)",
+    "customer_email": "priya@solarislabs.example",
+    "sku": "NC-SENSE-M2",
+    "quantity": 60,
+    "order_value_usd": 11400.00,
+    "promised_ship_date": "2026-12-18",
+    "status": "ON_TRACK",
+    "delay_reason": null,
+    "customer_notified": true
+  }
+]

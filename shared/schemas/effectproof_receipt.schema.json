@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EffectProofReceipt",
+  "type": "object",
+  "required": [
+    "id",
+    "sequence_number",
+    "action_id",
+    "organization_id",
+    "user_id",
+    "requesting_agent",
+    "agent_version",
+    "original_user_instruction",
+    "normalized_action_plan",
+    "input_data_references",
+    "data_provenance",
+    "target_resource",
+    "permission_requirements",
+    "risk_assessment",
+    "approval_record",
+    "execution_event",
+    "before_state",
+    "expected_result",
+    "actual_result",
+    "verification_status",
+    "timestamp",
+    "previous_hash",
+    "evidence_hash",
+    "chain_hash",
+    "signature_b64",
+    "public_key_b64"
+  ]
+}

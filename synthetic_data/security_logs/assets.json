@@ -1,0 +1,32 @@
+[
+  {
+    "id": "AST-001",
+    "organization_id": "org-nova-commerce",
+    "name": "PAI Desktop Primary Workstation",
+    "asset_type": "DESKTOP_WORKSTATION",
+    "component": "pai-assistant-runtime",
+    "version": "0.1.0-mvp",
+    "exposure": "LOOPBACK_ONLY",
+    "status": "HEALTHY"
+  },
+  {
+    "id": "AST-002",
+    "organization_id": "org-nova-commerce",
+    "name": "Nova ERP Connector (Synthetic)",
+    "asset_type": "SERVICE_CONNECTOR",
+    "component": "nova-erp-connector",
+    "version": "0.9.1-synthetic",
+    "exposure": "INTERNAL_LAN",
+    "status": "ATTENTION_REQUIRED"
+  },
+  {
+    "id": "AST-003",
+    "organization_id": "org-nova-commerce",
+    "name": "Nova Mail OAuth Relay (Synthetic)",
+    "asset_type": "INTEGRATION_GATEWAY",
+    "component": "nova-mail-relay",
+    "version": "1.2.0-synthetic",
+    "exposure": "SCOPED_OAUTH_READONLY",
+    "status": "ALERTING"
+  }
+]

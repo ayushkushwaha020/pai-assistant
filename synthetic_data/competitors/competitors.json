@@ -1,0 +1,35 @@
+[
+  {
+    "id": "CMP-001",
+    "organization_id": "org-nova-commerce",
+    "name": "Kestrel Commerce",
+    "website": "https://kestrelcommerce.example",
+    "primary_category": "Prosumer Hardware & Modular Kits",
+    "flagship_sku_overlap": "NC-PRO-X1",
+    "current_price_usd": 257.00,
+    "previous_price_usd": 299.00,
+    "monitoring_mode": "SYNTHETIC_FEED"
+  },
+  {
+    "id": "CMP-002",
+    "organization_id": "org-nova-commerce",
+    "name": "Strata Supply Hub",
+    "website": "https://stratasupply.example",
+    "primary_category": "B2B Component Fulfillment",
+    "flagship_sku_overlap": "NC-PRO-X1",
+    "current_price_usd": 295.00,
+    "previous_price_usd": 295.00,
+    "monitoring_mode": "SYNTHETIC_FEED"
+  },
+  {
+    "id": "CMP-003",
+    "organization_id": "org-nova-commerce",
+    "name": "Northstar Wholesale",
+    "website": "https://northstarwholesale.example",
+    "primary_category": "Industrial Sensors",
+    "flagship_sku_overlap": "NC-SENSE-M2",
+    "current_price_usd": 198.00,
+    "previous_price_usd": 189.00,
+    "monitoring_mode": "SYNTHETIC_FEED"
+  }
+]

@@ -1,0 +1,339 @@
+import { useEffect, useState } from 'react';
+import { Download, QrCode, ShieldOff, Terminal } from 'lucide-react';
+import { api } from '../services/apiClient';
+import { Badge } from '../components/Badge';
+import type { OperatingMode, SystemHealth } from '../types/api';
+
+export function IntegrationsPage() {
+  const [integrations, setIntegrations] = useState<
+    {
+      id: string;
+      provider: string;
+      display_name: string;
+      mode: string;
+      status: string;
+      requires_internet_for_live: boolean;
+      has_encrypted_credential: boolean;
+      scopes: { scope: string; access_mode: string; granted: boolean }[];
+    }[]
+  >([]);
+
+  useEffect(() => {
+    api.request<{ integrations: typeof integrations }>('/workspace/overview').then((r) => setIntegrations(r.integrations));
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-100">Integrations &amp; Scopes</h1>
+        <p className="mt-1 text-sm text-slate-400">
+          Least-privilege OAuth &amp; local resource integrations; encrypted credentials stored locally and never sent to the frontend.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {integrations.map((intg) => (
+          <article key={intg.id} className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-100">{intg.display_name}</h2>
+              <Badge>{intg.status}</Badge>
+            </div>
+            <div className="mt-1 text-slate-400">
+              Mode: {intg.mode} &bull; Live API Internet Required: {String(intg.requires_internet_for_live)} &bull; Encrypted Vault:{' '}
+              {intg.has_encrypted_credential ? 'Active' : 'None'}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {intg.scopes.map((sc) => (
+                <Badge key={sc.scope} tone="blue">
+                  {sc.scope} ({sc.access_mode})
+                </Badge>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function DevicesPage() {
+  const [devices, setDevices] = useState<
+    { id: string; device_name: string; platform: string; connection_mode: string; status: string; last_sync_at: string | null; scopes: string[] }[]
+  >([]);
+  const [pairing, setPairing] = useState<{
+    pairing_code: string;
+    nonce: string;
+    expires_at: string;
+    qr_svg_data_uri: string;
+    qr_payload: Record<string, unknown>;
+  } | null>(null);
+  const [syncInfo, setSyncInfo] = useState<{ recent_syncs: { id: string; payload_summary: string; synced_at: string }[] } | null>(null);
+
+  async function load() {
+    const [d, s] = await Promise.all([
+      api.request<typeof devices>('/devices'),
+      api.request<typeof syncInfo>('/sync/status'),
+    ]);
+    setDevices(d);
+    setSyncInfo(s);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function generateQr() {
+    const res = await api.request<typeof pairing>('/devices/pair/init', { method: 'POST' });
+    setPairing(res);
+  }
+
+  async function revoke(id: string) {
+    await api.request('/devices/revoke', { method: 'POST', body: JSON.stringify({ device_id: id }) });
+    await load();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-100">Device Synchronization Gateway</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            QR pairing for PAI MOBILE companion over local LAN / VPN with short-lived tokens, replay protection, and instant revocation.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={generateQr}
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+        >
+          <QrCode size={15} /> Generate Pairing QR
+        </button>
+      </div>
+
+      {pairing ? (
+        <section className="flex flex-wrap items-center gap-6 rounded-xl border border-blue-500/40 bg-[#0d1424] p-5">
+          <img
+            src={pairing.qr_svg_data_uri}
+            alt={`Device pairing QR code ${pairing.pairing_code}`}
+            className="h-44 w-44 rounded-lg bg-white p-2"
+          />
+          <div className="space-y-2 text-xs">
+            <div className="text-base font-semibold text-slate-100">
+              Pairing Code: <code className="text-blue-300">{pairing.pairing_code}</code>
+            </div>
+            <p className="text-slate-400">Nonce: <code>{pairing.nonce}</code></p>
+            <p className="text-slate-400">Expires: {new Date(pairing.expires_at).toLocaleString()}</p>
+            <p className="text-emerald-300">
+              Mobile receives scoped permissions only — never unrestricted desktop execution.
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
+        <h2 className="mb-3 text-base font-semibold text-slate-100">Paired Mobile Companions</h2>
+        {devices.length === 0 ? (
+          <p className="text-xs text-slate-400">No mobile companions paired yet. Click Generate Pairing QR to link a device.</p>
+        ) : (
+          <div className="space-y-3">
+            {devices.map((d) => (
+              <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-slate-100">{d.device_name}</span>
+                    <Badge>{d.status}</Badge>
+                    <Badge tone="blue">{d.connection_mode}</Badge>
+                  </div>
+                  <div className="mt-1 text-slate-400">
+                    Platform: {d.platform} &bull; Scopes: {d.scopes.join(', ')}
+                  </div>
+                </div>
+                {d.status === 'ACTIVE' ? (
+                  <button
+                    type="button"
+                    onClick={() => revoke(d.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/15"
+                  >
+                    <ShieldOff size={14} /> Revoke Access
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {(syncInfo?.recent_syncs ?? []).length > 0 ? (
+        <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
+          <h2 className="mb-3 text-base font-semibold text-slate-100">Gateway Sync Audit</h2>
+          <ul className="space-y-2 text-xs text-slate-300">
+            {syncInfo?.recent_syncs.map((s) => (
+              <li key={s.id} className="rounded border border-slate-800 bg-slate-950/60 p-2.5">
+                {s.payload_summary} &bull; <span className="text-slate-500">{new Date(s.synced_at).toLocaleString()}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+export function ReportsPage() {
+  const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    api.request<Record<string, unknown>>('/reports/summary').then(setSummary);
+  }, []);
+
+  function exportJson() {
+    if (!summary) return;
+    const blob = new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pai-assistant-evidence-report.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-100">Reports &amp; Evidence Exports</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Unified business, cyber defense, market intelligence, and EffectProof compliance summary.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={exportJson}
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+        >
+          <Download size={14} /> Export Evidence Report (JSON)
+        </button>
+      </div>
+
+      <pre className="overflow-auto rounded-xl border border-slate-800 bg-[#0d1424] p-5 font-mono text-xs text-slate-200">
+        {JSON.stringify(summary ?? {}, null, 2)}
+      </pre>
+    </div>
+  );
+}
+
+const MODES: OperatingMode[] = [
+  'NORMAL',
+  'LOCAL_PRIVACY',
+  'READ_ONLY',
+  'CONTROLLED_AUTOMATION',
+  'DEVELOPER',
+  'MAINTENANCE',
+];
+
+export function SettingsPage({
+  health,
+  onSettingsChanged,
+}: {
+  health: SystemHealth | null;
+  onSettingsChanged: () => void;
+}) {
+  const [settings, setSettings] = useState<{
+    operating_mode: OperatingMode;
+    local_only_mode: boolean;
+    auto_approve_level1: boolean;
+    emergency_paused: boolean;
+  } | null>(null);
+  const [bridgeStatus, setBridgeStatus] = useState<string>('');
+
+  async function load() {
+    setSettings(await api.request<typeof settings>('/settings'));
+    const bridge = await api.invokeTauriBridge('get_bridge_status');
+    setBridgeStatus(bridge.tauri ? JSON.stringify(bridge.result, null, 2) : (bridge.fallbackReason ?? ''));
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function patch(body: Record<string, unknown>) {
+    const updated = await api.request<typeof settings>('/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    setSettings(updated);
+    if (body.operating_mode) {
+      await api.invokeTauriBridge('set_bridge_operating_mode', { mode: body.operating_mode });
+    }
+    onSettingsChanged();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-100">Settings &amp; Security Governance</h1>
+        <p className="mt-1 text-sm text-slate-400">
+          Desktop operating modes, enforced local-only inference policy, and Rust Native System Bridge inspection.
+        </p>
+      </div>
+
+      {settings ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <section className="space-y-4 rounded-xl border border-slate-800 bg-[#0d1424] p-5">
+            <h2 className="text-base font-semibold text-slate-100">Desktop Operating Mode</h2>
+            <div className="grid grid-cols-2 gap-2">
+              {MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => patch({ operating_mode: m })}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs font-medium ${
+                    settings.operating_mode === m
+                      ? 'border-blue-500 bg-blue-600/20 text-blue-200'
+                      : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-4 rounded-xl border border-slate-800 bg-[#0d1424] p-5 text-xs">
+            <h2 className="text-base font-semibold text-slate-100">Privacy &amp; Autonomy Controls</h2>
+            <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <span>Enforce Local-Only AI Inference (Block Cloud Models)</span>
+              <input
+                type="checkbox"
+                checked={settings.local_only_mode}
+                onChange={(e) => patch({ local_only_mode: e.target.checked })}
+                className="h-4 w-4 accent-blue-600"
+              />
+            </label>
+            <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <span>Auto-Execute Level 1 Low-Risk Actions (Drafts/Tasks)</span>
+              <input
+                type="checkbox"
+                checked={settings.auto_approve_level1}
+                onChange={(e) => patch({ auto_approve_level1: e.target.checked })}
+                className="h-4 w-4 accent-blue-600"
+              />
+            </label>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-slate-400">
+              Backend: <code>{health?.backend_host ?? '127.0.0.1'}:8742</code> &bull; Retention Policy: 365 days
+            </div>
+          </section>
+        </div>
+      ) : null}
+
+      <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
+        <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-slate-100">
+          <Terminal size={16} className="text-blue-400" /> Rust Native System Bridge Status
+        </h2>
+        <pre className="overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-300">
+          {bridgeStatus}
+        </pre>
+      </section>
+    </div>
+  );
+}

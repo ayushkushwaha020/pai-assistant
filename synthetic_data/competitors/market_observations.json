@@ -1,0 +1,53 @@
+[
+  {
+    "id": "MKT-OBS-001",
+    "organization_id": "org-nova-commerce",
+    "competitor_id": "CMP-001",
+    "competitor_name": "Kestrel Commerce",
+    "source": "Synthetic Competitor Price Snapshot",
+    "source_url": "https://kestrelcommerce.example/pricing/pro-bundle",
+    "publication_date": "2026-12-14",
+    "event_date": "2026-12-14",
+    "observation_timestamp": "2026-12-15T06:30:00Z",
+    "detected_change": "Price decreased by 14.0% ($299.00 -> $257.00) on flagship competing bundle + free 2-day shipping banner added.",
+    "supporting_evidence": "Archived synthetic pricing snapshot delta: SKU KC-PRO-B1 listed at $257.00 vs $299.00 on 2026-12-07.",
+    "possible_impact": "May pressure Nova Commerce Q4 NC-PRO-X1 conversion rates among price-sensitive SMB buyers if shipping delays persist.",
+    "confidence_level": "HIGH (0.88 on observed change; MODERATE on commercial impact estimate)",
+    "uncertainty": "Promotion end date is not published; margin sustainability and actual competitor stock depth are unknown.",
+    "suggested_action": "Prioritize resolving ORD-9041 supply hold first, then prepare a targeted loyalty shipping-credit offer for at-risk Q4 accounts rather than an immediate permanent price cut."
+  },
+  {
+    "id": "MKT-OBS-002",
+    "organization_id": "org-nova-commerce",
+    "competitor_id": "CMP-002",
+    "competitor_name": "Strata Supply Hub",
+    "source": "Synthetic Press Release Feed",
+    "source_url": "https://stratasupply.example/news/48h-sla",
+    "publication_date": "2026-12-12",
+    "event_date": "2026-12-12",
+    "observation_timestamp": "2026-12-15T06:32:00Z",
+    "detected_change": "Announced 48-hour B2B wholesale dispatch SLA for verified trade accounts.",
+    "supporting_evidence": "Public press snippet dated 2026-12-12 citing East Coast hub automation upgrade.",
+    "possible_impact": "Heightens customer expectations on lead times while Nova Commerce has two delayed orders (ORD-9041, ORD-9042).",
+    "confidence_level": "HIGH (0.85 on announcement; LOW-MODERATE on regional reach)",
+    "uncertainty": "SLA eligibility exclusions and backorder rates are not disclosed.",
+    "suggested_action": "Proactively notify Horizon Retail and Vance Studio with accurate revised ETAs once Apex and Meridian confirm dispatch."
+  },
+  {
+    "id": "MKT-OBS-003",
+    "organization_id": "org-nova-commerce",
+    "competitor_id": "CMP-003",
+    "competitor_name": "Northstar Wholesale",
+    "source": "Synthetic Catalog Monitor",
+    "source_url": "https://northstarwholesale.example/notices/tariff-adj",
+    "publication_date": "2026-12-10",
+    "event_date": "2026-12-10",
+    "observation_timestamp": "2026-12-15T06:35:00Z",
+    "detected_change": "Increased industrial sensor unit price by +4.8% ($189.00 -> $198.00) citing component tariff pass-through.",
+    "supporting_evidence": "Synthetic catalog diff on SKU NW-S2 comparing 2026-12-01 and 2026-12-10.",
+    "possible_impact": "Creates potential margin or share opportunity for Nova Commerce SKU NC-SENSE-M2 ($190.00 baseline).",
+    "confidence_level": "HIGH (0.86 on observed change; MODERATE on customer switching behavior)",
+    "uncertainty": "Unknown whether Northstar offers contract volume rebates that offset list-price increases.",
+    "suggested_action": "Highlight NC-SENSE-M2 price stability in outbound account summaries for Solaris Labs and sensor prospects."
+  }
+]
