@@ -22,6 +22,10 @@ if (Test-Path "F:\.toolchains\ollama\ollama.exe") {
     }
 }
 
+Write-Host "Unsealing DPAPI Desktop Launch Token..."
+$launchToken = & "F:\anti gravity\pai-assistant\backend\.venv\Scripts\python.exe" -c "import sys; sys.path.insert(0, r'F:\anti gravity\pai-assistant\backend'); from app.core.security import CredentialVault; print(CredentialVault().get_or_create_desktop_launch_token())"
+$env:VITE_PAI_LAUNCH_TOKEN = $launchToken.Trim()
+
 Write-Host "Starting PAI ASSISTANT Backend (127.0.0.1:8742)..."
 $backendProc = Start-Process -FilePath "F:\anti gravity\pai-assistant\backend\.venv\Scripts\uvicorn.exe" `
     -ArgumentList "app.main:app", "--host", "127.0.0.1", "--port", "8742" `

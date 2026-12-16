@@ -32,6 +32,8 @@ export interface SystemHealth {
   operating_mode: OperatingMode;
   local_only_mode: boolean;
   emergency_paused: boolean;
+  key_protection_mode?: string;
+  strict_desktop_auth?: boolean;
   ollama_available: boolean;
   installed_models: string[];
 }

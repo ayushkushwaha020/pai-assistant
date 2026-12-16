@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import json
 from typing import Any
 
@@ -10,10 +11,13 @@ from sqlalchemy.orm import Session
 from app.agents.orchestrator import orchestrate_instruction
 from app.api.deps import get_current_claims, require_desktop_session
 from app.core.config import get_settings
+from app.core.dpapi import key_protection_mode
 from app.core.security import (
     CredentialVault,
     TokenClaims,
+    hash_passcode,
     issue_session_token,
+    verify_passcode,
 )
 from app.database.session import get_db
 from app.local_ai.client import OllamaClient, get_system_resources
@@ -45,6 +49,13 @@ class DesktopSessionRequest(BaseModel):
     user_id: str = "usr-owner-01"
     organization_id: str = "org-nova-commerce"
     launch_token: str | None = None
+    passcode: str | None = None
+
+
+class PasscodeSetupRequest(BaseModel):
+    new_passcode: str = Field(..., min_length=6, max_length=128)
+    launch_token: str | None = None
+    current_passcode: str | None = None
 
 
 class ChatRequest(BaseModel):
@@ -93,22 +104,111 @@ async def health_check(db: Session = Depends(get_db)) -> dict[str, Any]:
         "operating_mode": flags.get("operating_mode"),
         "local_only_mode": flags.get("local_only_mode") == "true",
         "emergency_paused": flags.get("emergency_paused") == "true",
+        "key_protection_mode": key_protection_mode(),
+        "strict_desktop_auth": True,
         "ollama_available": ollama.get("available", False),
         "installed_models": ollama.get("installed_models", []),
     }
+
+
+@router.get("/auth/status")
+def get_auth_status(db: Session = Depends(get_db)) -> dict[str, Any]:
+    settings = get_settings()
+    passcode_row = (
+        db.query(SystemSetting)
+        .filter(
+            SystemSetting.organization_id == settings.default_organization_id,
+            SystemSetting.key == "desktop_passcode_hash",
+        )
+        .first()
+    )
+    return {
+        "strict_desktop_auth": True,
+        "passcode_configured": bool(passcode_row and passcode_row.value),
+        "key_protection_mode": key_protection_mode(),
+    }
+
+
+@router.post("/auth/setup-passcode")
+def setup_desktop_passcode(
+    req: PasscodeSetupRequest, db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Configures or rotates the local desktop passcode; requires valid launch_token or current_passcode."""
+    settings = get_settings()
+    org_id = settings.default_organization_id
+    vault = CredentialVault()
+    expected_launch = vault.get_or_create_desktop_launch_token()
+
+    passcode_row = (
+        db.query(SystemSetting)
+        .filter(
+            SystemSetting.organization_id == org_id,
+            SystemSetting.key == "desktop_passcode_hash",
+        )
+        .first()
+    )
+
+    launch_ok = bool(
+        req.launch_token and hmac.compare_digest(req.launch_token, expected_launch)
+    )
+    current_ok = bool(
+        passcode_row
+        and req.current_passcode
+        and verify_passcode(req.current_passcode, passcode_row.value)
+    )
+    if not (launch_ok or current_ok):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Setting or changing desktop passcode requires a valid launch_token or current_passcode.",
+        )
+
+    encoded = hash_passcode(req.new_passcode)
+    if passcode_row:
+        passcode_row.value = encoded
+        passcode_row.updated_by = "owner"
+    else:
+        db.add(
+            SystemSetting(
+                organization_id=org_id,
+                key="desktop_passcode_hash",
+                value=encoded,
+                updated_by="owner",
+            )
+        )
+    db.commit()
+    return {"passcode_configured": True}
 
 
 @router.post("/auth/desktop-session")
 def create_desktop_session(
     req: DesktopSessionRequest, db: Session = Depends(get_db)
 ) -> dict[str, Any]:
-    """Issues a short-lived signed desktop session token verified against OrganizationMember."""
+    """Issues a signed desktop token ONLY after verifying DPAPI-sealed launch_token or user passcode."""
     vault = CredentialVault()
     expected_launch = vault.get_or_create_desktop_launch_token()
-    if req.launch_token is not None and req.launch_token != expected_launch:
+    launch_ok = bool(
+        req.launch_token and hmac.compare_digest(req.launch_token, expected_launch)
+    )
+
+    settings = get_settings()
+    passcode_row = (
+        db.query(SystemSetting)
+        .filter(
+            SystemSetting.organization_id == settings.default_organization_id,
+            SystemSetting.key == "desktop_passcode_hash",
+        )
+        .first()
+    )
+    passcode_ok = bool(
+        passcode_row
+        and req.passcode
+        and verify_passcode(req.passcode, passcode_row.value)
+    )
+
+    if not (launch_ok or passcode_ok):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid desktop launch token.",
+            detail="Desktop authentication failed: provide a valid launch_token or user passcode.",
         )
 
     member = (
@@ -141,6 +241,7 @@ def create_desktop_session(
         "organization_id": req.organization_id,
         "organization_name": org.name if org else req.organization_id,
         "role": member.role_name,
+        "key_protection_mode": key_protection_mode(),
     }
 
 

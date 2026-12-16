@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 from app.core.config import get_settings
+from app.core.dpapi import is_windows_dpapi_available, protect_bytes, unprotect_bytes
 from app.core.security import sha256_hex
 
 
@@ -30,7 +31,10 @@ class EffectProofKeyManager:
     def _load_or_create(self) -> Ed25519PrivateKey:
         if self._priv_path.exists():
             raw = self._priv_path.read_bytes()
-            key = serialization.load_pem_private_key(raw, password=None)
+            plain_raw, was_sealed = unprotect_bytes(raw)
+            if not was_sealed and is_windows_dpapi_available():
+                self._priv_path.write_bytes(protect_bytes(plain_raw))
+            key = serialization.load_pem_private_key(plain_raw, password=None)
             if not isinstance(key, Ed25519PrivateKey):
                 raise ValueError("Invalid EffectProof private key type.")
             return key
@@ -44,7 +48,7 @@ class EffectProofKeyManager:
             encoding=serialization.Encoding.Raw,
             format=serialization.PublicFormat.Raw,
         )
-        self._priv_path.write_bytes(priv_bytes)
+        self._priv_path.write_bytes(protect_bytes(priv_bytes))
         self._pub_path.write_text(base64.b64encode(pub_bytes).decode("ascii"), encoding="utf-8")
         return private_key
 

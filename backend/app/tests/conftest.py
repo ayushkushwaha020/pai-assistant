@@ -22,6 +22,7 @@ from app.core.config import get_settings  # noqa: E402
 
 get_settings.cache_clear()
 
+from app.core.security import CredentialVault  # noqa: E402
 from app.database.seed import seed_database  # noqa: E402
 from app.database.session import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
@@ -44,9 +45,14 @@ def client():
 
 @pytest.fixture()
 def desktop_headers(client: TestClient) -> dict[str, str]:
+    launch_tok = CredentialVault().get_or_create_desktop_launch_token()
     resp = client.post(
         "/api/v1/auth/desktop-session",
-        json={"user_id": "usr-owner-01", "organization_id": "org-nova-commerce"},
+        json={
+            "user_id": "usr-owner-01",
+            "organization_id": "org-nova-commerce",
+            "launch_token": launch_tok,
+        },
     )
     assert resp.status_code == 200, resp.text
     token = resp.json()["access_token"]
@@ -55,9 +61,14 @@ def desktop_headers(client: TestClient) -> dict[str, str]:
 
 @pytest.fixture()
 def acme_headers(client: TestClient) -> dict[str, str]:
+    launch_tok = CredentialVault().get_or_create_desktop_launch_token()
     resp = client.post(
         "/api/v1/auth/desktop-session",
-        json={"user_id": "usr-acme-01", "organization_id": "org-acme-isolated"},
+        json={
+            "user_id": "usr-acme-01",
+            "organization_id": "org-acme-isolated",
+            "launch_token": launch_tok,
+        },
     )
     assert resp.status_code == 200, resp.text
     token = resp.json()["access_token"]

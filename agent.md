@@ -13,10 +13,12 @@
 - **Maintainer / Author:** Ayush Kushwaha (`ayushkush880@gmail.com` / `@ayushkushwaha020`)
 
 ## Commit History
-- **Total Commits (including GitHub upload SEO & ledger commit):** 3
+- **Frozen Version 1 Tag / Branch:** `v1.0.0` / `version-1` (`195a3674efb8f85e6b77b41072ffddb714d51be9`)
+- **Total Commits (including Checkpoint 1):** 4
 1. `a9debe95518c7607ff09a1eb1608f943fe6d02bc` | `2026-12-16 02:08:10 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat: implement PAI ASSISTANT monorepo, EffectProof engine, agents, and UI`
 2. `6c61df66055cbb258990d2c8a8cadbac98a92b39` | `2026-12-16 02:08:37 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `docs: add root agent.md ledger and ignore tsbuildinfo`
-3. Latest commit: `chore: seo fixes and update agent.md for GitHub upload`
+3. `195a3674efb8f85e6b77b41072ffddb714d51be9` | `2026-12-16 02:11:11 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `chore: seo fixes and update agent.md for GitHub upload`
+4. Latest commit (`cp-01`): `feat(cp-01): enforce strict desktop launch auth and Windows DPAPI key sealing`
 
 ## SEO Audit Summary
 - Added full SEO, Open Graph, Twitter Card, favicon (`public/icon.svg`), preview card (`public/og-card.svg`), `public/robots.txt`, JSON-LD `SoftwareApplication` schema, and semantic `<noscript>` fallback in `desktop/index.html`.
@@ -36,7 +38,7 @@
   - `cd desktop && npm test` (Vitest)
   - `cd desktop && npm run build` (`tsc -b && vite build`)
 - **Testing & Research:**
-  - `cd backend && .\.venv\Scripts\pytest.exe -v` (10/10 tests including live Ollama inference)
+  - `cd backend && .\.venv\Scripts\pytest.exe -v` (13/13 tests passing at CP-01 including Windows DPAPI, strict desktop auth, and live Ollama inference)
   - `backend\.venv\Scripts\python.exe research\run_experiments.py` (200 controlled benchmark rows in `research\experiment_results.csv`)
 
 ## Architecture & Key Symbols

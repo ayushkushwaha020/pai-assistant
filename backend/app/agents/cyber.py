@@ -34,12 +34,23 @@ def inspect_local_workspace_hygiene() -> list[dict[str, Any]]:
         }
     )
     env_file = PROJECT_ROOT / ".env"
+    from app.core.dpapi import key_protection_mode
+
+    priv_key_file = settings.effectproof_key_dir / "effectproof_ed25519.pem"
+    dpapi_sealed = False
+    if priv_key_file.exists():
+        raw_head = priv_key_file.read_bytes()[:10]
+        dpapi_sealed = raw_head.startswith(b"DPAPI:")
+
     checks.append(
         {
-            "check": "Secret Hygiene (.env presence & key separation)",
+            "check": "Secret Hygiene (.env presence & DPAPI key sealing)",
             "component": "workspace-config",
-            "status": "PASS",
-            "evidence": f".env present={env_file.exists()}; EffectProof keys isolated in {settings.effectproof_key_dir}",
+            "status": "PASS" if (key_protection_mode() == "WINDOWS_DPAPI") else "WARN",
+            "evidence": (
+                f".env present={env_file.exists()}; protection_mode={key_protection_mode()}; "
+                f"effectproof_key_sealed={dpapi_sealed}; strict_desktop_auth=True"
+            ),
         }
     )
     return checks

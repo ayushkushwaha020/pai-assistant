@@ -245,11 +245,24 @@ export function SettingsPage({
     emergency_paused: boolean;
   } | null>(null);
   const [bridgeStatus, setBridgeStatus] = useState<string>('');
+  const [newPasscode, setNewPasscode] = useState('');
+  const [passcodeMsg, setPasscodeMsg] = useState<string | null>(null);
 
   async function load() {
     setSettings(await api.request<typeof settings>('/settings'));
     const bridge = await api.invokeTauriBridge('get_bridge_status');
     setBridgeStatus(bridge.tauri ? JSON.stringify(bridge.result, null, 2) : (bridge.fallbackReason ?? ''));
+  }
+
+  async function savePasscode(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api.setupPasscode({ new_passcode: newPasscode });
+      setNewPasscode('');
+      setPasscodeMsg('Desktop passcode saved (PBKDF2-HMAC-SHA256).');
+    } catch (err) {
+      setPasscodeMsg(err instanceof Error ? err.message : 'Failed to save passcode');
+    }
   }
 
   useEffect(() => {
@@ -320,8 +333,32 @@ export function SettingsPage({
               />
             </label>
             <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-slate-400">
-              Backend: <code>{health?.backend_host ?? '127.0.0.1'}:8742</code> &bull; Retention Policy: 365 days
+              Backend: <code>{health?.backend_host ?? '127.0.0.1'}:8742</code> &bull; Key Protection:{' '}
+              <code className="text-emerald-300">{health?.key_protection_mode ?? 'WINDOWS_DPAPI'}</code> &bull; Strict Auth:{' '}
+              {String(health?.strict_desktop_auth ?? true)}
             </div>
+            <form onSubmit={savePasscode} className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <label htmlFor="settings-passcode" className="block font-medium text-slate-200">
+                Set / Rotate Local Desktop Passcode (min 6 chars)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="settings-passcode"
+                  type="password"
+                  value={newPasscode}
+                  onChange={(e) => setNewPasscode(e.target.value)}
+                  placeholder="Enter new passcode..."
+                  className="flex-1 rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+                />
+                <button
+                  type="submit"
+                  className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+                >
+                  Save Passcode
+                </button>
+              </div>
+              {passcodeMsg ? <p className="text-[11px] text-emerald-300">{passcodeMsg}</p> : null}
+            </form>
           </section>
         </div>
       ) : null}

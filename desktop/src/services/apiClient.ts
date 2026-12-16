@@ -2,22 +2,74 @@ import type { SessionInfo, SystemHealth } from '../types/api';
 
 const API_BASE = 'http://127.0.0.1:8742/api/v1';
 
+export class AuthRequiredError extends Error {
+  constructor(message = 'Desktop unlock required') {
+    super(message);
+    this.name = 'AuthRequiredError';
+  }
+}
+
 class ApiClient {
   private token: string | null = null;
   private session: SessionInfo | null = null;
+  private cachedLaunchToken: string | null =
+    (import.meta.env?.VITE_PAI_LAUNCH_TOKEN as string | undefined) || null;
+  private cachedPasscode: string | null = null;
+
+  setManualCredentials(creds: { passcode?: string; launchToken?: string }) {
+    if (creds.passcode) this.cachedPasscode = creds.passcode;
+    if (creds.launchToken) this.cachedLaunchToken = creds.launchToken;
+    this.token = null;
+    this.session = null;
+  }
+
+  hasSession(): boolean {
+    return Boolean(this.token && this.session);
+  }
+
+  private async resolveLaunchToken(): Promise<string | null> {
+    if (this.cachedLaunchToken) return this.cachedLaunchToken;
+    const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+    if (isTauri) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const tok = await invoke<string>('get_desktop_launch_token');
+        if (tok) {
+          this.cachedLaunchToken = tok;
+          return tok;
+        }
+      } catch {
+        // Fallback to passcode prompt
+      }
+    }
+    return null;
+  }
 
   async ensureSession(): Promise<SessionInfo> {
     if (this.token && this.session) {
       return this.session;
     }
+    const launchToken = await this.resolveLaunchToken();
+    if (!launchToken && !this.cachedPasscode) {
+      throw new AuthRequiredError(
+        'Strict local authentication active. Enter your desktop passcode or launch token.'
+      );
+    }
+
     const resp = await fetch(`${API_BASE}/auth/desktop-session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         user_id: 'usr-owner-01',
         organization_id: 'org-nova-commerce',
+        launch_token: launchToken,
+        passcode: this.cachedPasscode,
       }),
     });
+    if (resp.status === 401) {
+      this.cachedPasscode = null;
+      throw new AuthRequiredError('Invalid passcode or launch token.');
+    }
     if (!resp.ok) {
       const txt = await resp.text();
       throw new Error(`Authentication bootstrap failed: ${resp.status} ${txt}`);
@@ -62,7 +114,43 @@ class ApiClient {
     return (await resp.json()) as SystemHealth;
   }
 
-  async invokeTauriBridge<T>(command: string, args?: Record<string, unknown>): Promise<{ tauri: boolean; result?: T; fallbackReason?: string }> {
+  async getAuthStatus(): Promise<{
+    strict_desktop_auth: boolean;
+    passcode_configured: boolean;
+    key_protection_mode: string;
+  }> {
+    const resp = await fetch(`${API_BASE}/auth/status`);
+    if (!resp.ok) {
+      throw new Error(`Auth status unavailable (${resp.status})`);
+    }
+    return resp.json();
+  }
+
+  async setupPasscode(body: {
+    new_passcode: string;
+    launch_token?: string | null;
+    current_passcode?: string | null;
+  }): Promise<{ passcode_configured: boolean }> {
+    const launchToken = body.launch_token ?? (await this.resolveLaunchToken());
+    const resp = await fetch(`${API_BASE}/auth/setup-passcode`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        new_passcode: body.new_passcode,
+        launch_token: launchToken,
+        current_passcode: body.current_passcode ?? null,
+      }),
+    });
+    if (!resp.ok) {
+      throw new Error(await resp.text());
+    }
+    return resp.json();
+  }
+
+  async invokeTauriBridge<T>(
+    command: string,
+    args?: Record<string, unknown>
+  ): Promise<{ tauri: boolean; result?: T; fallbackReason?: string }> {
     const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
     if (!isTauri) {
       return {

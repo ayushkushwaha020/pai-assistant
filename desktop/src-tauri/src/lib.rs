@@ -185,6 +185,97 @@ fn list_permitted_workspace_files(state: State<'_, BridgeState>) -> Result<Vec<S
     Ok(files)
 }
 
+#[cfg(windows)]
+fn dpapi_unprotect_hex(raw: &[u8]) -> Result<String, String> {
+    if !raw.starts_with(b"DPAPI:hex:") {
+        return Ok(String::from_utf8_lossy(raw).trim().to_string());
+    }
+    let hex_part = std::str::from_utf8(&raw[10..])
+        .map_err(|e| format!("Invalid UTF-8 in sealed token: {e}"))?
+        .trim();
+    let cipher = hex::decode(hex_part).map_err(|e| format!("Invalid hex in sealed token: {e}"))?;
+
+    #[repr(C)]
+    struct DataBlob {
+        cb_data: u32,
+        pb_data: *mut u8,
+    }
+
+    #[link(name = "crypt32")]
+    extern "system" {
+        fn CryptUnprotectData(
+            p_data_in: *const DataBlob,
+            ppsz_data_descr: *mut *mut u16,
+            p_optional_entropy: *const DataBlob,
+            pv_reserved: *mut core::ffi::c_void,
+            p_prompt_struct: *mut core::ffi::c_void,
+            dw_flags: u32,
+            p_data_out: *mut DataBlob,
+        ) -> i32;
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LocalFree(h_mem: *mut core::ffi::c_void) -> *mut core::ffi::c_void;
+    }
+
+    let entropy = b"PAI-ASSISTANT-V2";
+    let in_blob = DataBlob {
+        cb_data: cipher.len() as u32,
+        pb_data: cipher.as_ptr() as *mut u8,
+    };
+    let ent_blob = DataBlob {
+        cb_data: entropy.len() as u32,
+        pb_data: entropy.as_ptr() as *mut u8,
+    };
+    let mut out_blob = DataBlob {
+        cb_data: 0,
+        pb_data: std::ptr::null_mut(),
+    };
+
+    let ok = unsafe {
+        CryptUnprotectData(
+            &in_blob,
+            std::ptr::null_mut(),
+            &ent_blob,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            0x1,
+            &mut out_blob,
+        )
+    };
+    if ok == 0 {
+        return Err("Windows DPAPI CryptUnprotectData failed".to_string());
+    }
+    let plain = unsafe {
+        let slice = std::slice::from_raw_parts(out_blob.pb_data, out_blob.cb_data as usize);
+        let text = String::from_utf8_lossy(slice).trim().to_string();
+        LocalFree(out_blob.pb_data as *mut core::ffi::c_void);
+        text
+    };
+    Ok(plain)
+}
+
+#[cfg(not(windows))]
+fn dpapi_unprotect_hex(raw: &[u8]) -> Result<String, String> {
+    Ok(String::from_utf8_lossy(raw).trim().to_string())
+}
+
+#[tauri::command]
+fn get_desktop_launch_token(state: State<'_, BridgeState>) -> Result<String, String> {
+    let token_path = PathBuf::from(r"F:\anti gravity\pai-assistant\data\keys\desktop_launch.token");
+    let raw = fs::read(&token_path)
+        .map_err(|e| format!("Desktop launch token unavailable ({}): {e}", token_path.display()))?;
+    let token = dpapi_unprotect_hex(&raw)?;
+    state.record(
+        "get_desktop_launch_token",
+        "data/keys/desktop_launch.token",
+        "ALLOWED",
+        "Unsealed desktop launch token for local session handshake",
+    );
+    Ok(token)
+}
+
 #[tauri::command]
 fn get_system_bridge_audit_log(state: State<'_, BridgeState>) -> Vec<NativeAuditEntry> {
     state
@@ -203,6 +294,7 @@ pub fn run() {
             set_bridge_operating_mode,
             read_user_selected_file,
             list_permitted_workspace_files,
+            get_desktop_launch_token,
             get_system_bridge_audit_log
         ])
         .run(tauri::generate_context!())

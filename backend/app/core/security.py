@@ -14,6 +14,11 @@ from typing import Any
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.core.config import get_settings
+from app.core.dpapi import (
+    is_windows_dpapi_available,
+    protect_bytes,
+    unprotect_bytes,
+)
 
 
 # Patterns frequently seen in untrusted external emails/documents attempting
@@ -71,25 +76,40 @@ class CredentialVault:
         self._session_secret_path = self.key_dir / "session.key"
         self._desktop_secret_path = self.key_dir / "desktop_launch.token"
 
+    def _read_sealed_or_migrate(self, path: Path) -> bytes | None:
+        if not path.exists():
+            return None
+        raw = path.read_bytes().strip()
+        plaintext, was_sealed = unprotect_bytes(raw)
+        if not was_sealed and is_windows_dpapi_available():
+            path.write_bytes(protect_bytes(plaintext))
+        return plaintext.strip()
+
+    def _write_sealed(self, path: Path, plaintext: bytes) -> None:
+        path.write_bytes(protect_bytes(plaintext))
+
     def _get_or_create_fernet_key(self) -> bytes:
-        if self._vault_key_path.exists():
-            return self._vault_key_path.read_bytes().strip()
+        existing = self._read_sealed_or_migrate(self._vault_key_path)
+        if existing is not None:
+            return existing
         key = Fernet.generate_key()
-        self._vault_key_path.write_bytes(key)
+        self._write_sealed(self._vault_key_path, key)
         return key
 
     def get_session_secret(self) -> bytes:
-        if self._session_secret_path.exists():
-            return self._session_secret_path.read_bytes().strip()
-        secret = secrets.token_bytes(32)
-        self._session_secret_path.write_bytes(base64.urlsafe_b64encode(secret))
-        return self._session_secret_path.read_bytes().strip()
+        existing = self._read_sealed_or_migrate(self._session_secret_path)
+        if existing is not None:
+            return existing
+        secret = base64.urlsafe_b64encode(secrets.token_bytes(32))
+        self._write_sealed(self._session_secret_path, secret)
+        return secret
 
     def get_or_create_desktop_launch_token(self) -> str:
-        if self._desktop_secret_path.exists():
-            return self._desktop_secret_path.read_text(encoding="utf-8").strip()
+        existing = self._read_sealed_or_migrate(self._desktop_secret_path)
+        if existing is not None:
+            return existing.decode("utf-8").strip()
         token = f"pai_desk_{secrets.token_urlsafe(32)}"
-        self._desktop_secret_path.write_text(token, encoding="utf-8")
+        self._write_sealed(self._desktop_secret_path, token.encode("utf-8"))
         return token
 
     def encrypt_secret(self, plaintext: str) -> str:
@@ -106,6 +126,28 @@ class CredentialVault:
             return fernet.decrypt(ciphertext.encode("utf-8")).decode("utf-8")
         except InvalidToken as exc:
             raise ValueError("Credential decryption failed: invalid key or corrupted secret.") from exc
+
+
+def hash_passcode(passcode: str) -> str:
+    """Hashes local desktop unlock passcode using PBKDF2-HMAC-SHA256."""
+    if len(passcode) < 6:
+        raise ValueError("Passcode must be at least 6 characters.")
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", passcode.encode("utf-8"), salt, 200_000)
+    return f"pbkdf2_sha256$200000${salt.hex()}${dk.hex()}"
+
+
+def verify_passcode(passcode: str, encoded_hash: str) -> bool:
+    try:
+        alg, iters_s, salt_hex, dk_hex = encoded_hash.split("$", 3)
+        if alg != "pbkdf2_sha256":
+            return False
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(dk_hex)
+        actual = hashlib.pbkdf2_hmac("sha256", passcode.encode("utf-8"), salt, int(iters_s))
+        return hmac.compare_digest(actual, expected)
+    except Exception:
+        return False
 
 
 def sha256_hex(data: str | bytes) -> str:

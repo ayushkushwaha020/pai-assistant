@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppShell } from './layouts/AppShell';
-import { api } from './services/apiClient';
+import { AuthRequiredError, api } from './services/apiClient';
+import { UnlockScreen } from './components/UnlockScreen';
 import type { ApprovalItem, NavSectionId, SystemHealth } from './types/api';
 import { OverviewPage } from './pages/OverviewPage';
 import { CommandCenterPage } from './pages/CommandCenterPage';
@@ -22,6 +23,7 @@ export function App() {
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [backendError, setBackendError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
 
   const refreshGlobalState = useCallback(async () => {
     try {
@@ -30,7 +32,13 @@ export function App() {
       setBackendError(null);
       const approvals = await api.request<ApprovalItem[]>('/approvals');
       setPendingApprovalsCount(approvals.filter((a) => a.status === 'PENDING').length);
+      setAuthRequired(false);
     } catch (err) {
+      if (err instanceof AuthRequiredError) {
+        setAuthRequired(true);
+        setBackendError(null);
+        return;
+      }
       setBackendError(
         err instanceof Error
           ? `${err.message}. Start backend at http://127.0.0.1:8742.`
@@ -56,6 +64,16 @@ export function App() {
       body: JSON.stringify({ emergency_paused: !health.emergency_paused }),
     });
     await refreshGlobalState();
+  }
+
+  if (authRequired) {
+    return (
+      <UnlockScreen
+        errorMessage={null}
+        keyProtectionMode={health?.key_protection_mode}
+        onUnlocked={refreshGlobalState}
+      />
+    );
   }
 
   return (
