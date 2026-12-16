@@ -14,12 +14,13 @@
 
 ## Commit History
 - **Frozen Version 1 Tag / Branch:** `v1.0.0` / `version-1` (`195a3674efb8f85e6b77b41072ffddb714d51be9`)
-- **Total Commits (including Checkpoint 2):** 5
+- **Total Commits (including Serverpod Cloud launch):** 6
 1. `a9debe95518c7607ff09a1eb1608f943fe6d02bc` | `2026-12-16 02:08:10 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat: implement PAI ASSISTANT monorepo, EffectProof engine, agents, and UI`
 2. `6c61df66055cbb258990d2c8a8cadbac98a92b39` | `2026-12-16 02:08:37 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `docs: add root agent.md ledger and ignore tsbuildinfo`
 3. `195a3674efb8f85e6b77b41072ffddb714d51be9` | `2026-12-16 02:11:11 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `chore: seo fixes and update agent.md for GitHub upload`
 4. `8a0ae6b892d29477a56f78f6866eac3398be75b4` | `2026-12-16 19:38:04 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat(cp-01): enforce strict desktop launch auth and Windows DPAPI key sealing`
-5. Latest commit (`cp-02`): `feat(cp-02): integrate Serverpod 4.2.0 relay, pai_flutter companion, and desktop sync`
+5. `773f2556bb698f1954e7e5e727e53d1bc10bffd9` | `2026-12-16 22:38:47 +0530` | `Ayush Kushwaha <ayushkush880@gmail.com>` | `feat(cp-02): integrate Serverpod 4.2.0 relay, pai_flutter companion, and desktop sync`
+6. Latest commit: `chore(cp-02): link Serverpod Cloud (pai-assistant.serverpod.space) and configure Flutter API URL`
 
 ## SEO Audit Summary
 - Added full SEO, Open Graph, Twitter Card, favicon (`public/icon.svg`), preview card (`public/og-card.svg`), `public/robots.txt`, JSON-LD `SoftwareApplication` schema, and semantic `<noscript>` fallback in `desktop/index.html`.
@@ -60,3 +61,4 @@
 - All dependencies (`.venv`, `node_modules`), model blobs (`F:\.data\ollama`), pub cache (`F:\.caches\pub`), and toolchains (`F:\.toolchains\`) are stored strictly on `F:` drive to preserve `C:` drive capacity.
 - Desktop native `.exe`/`.msi` bundling requires Visual Studio C++ Build Tools (`link.exe`) in addition to the installed Rust toolchain.
 - Mobile APK compilation requires Android SDK `cmdline-tools` and accepted licenses (`flutter doctor --android-licenses`), whereas Chrome/Web (`flutter run -d chrome`) works directly.
+- **Live Serverpod Cloud Deployment (`pai-assistant`):** Web app at `https://pai-assistant.serverpod.space/` and API at `https://pai-assistant.api.serverpod.space/` (Starter plan trial active in Europe region).

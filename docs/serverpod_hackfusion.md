@@ -42,3 +42,9 @@ flutter run -d chrome
    serverpod cloud password set relaySecret "<your-desktop-relay-secret>"
    ```
 3. Paste the deployed Serverpod Cloud URL into `pai_flutter` (`assets/config.json` / Settings) and Desktop **Device Sync**.
+
+## Live Deployment (HackFusion Serverpod Cloud)
+- **Web App (Flutter Governance Companion):** `https://pai-assistant.serverpod.space/`
+- **API Endpoint:** `https://pai-assistant.api.serverpod.space/`
+- **Insights Endpoint:** `https://pai-assistant.insights.serverpod.space/`
+- **`pai_flutter/assets/config.json`:** Configured to `https://pai-assistant.api.serverpod.space`.
