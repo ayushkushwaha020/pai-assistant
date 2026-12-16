@@ -1,0 +1,8 @@
+class: PaiDashboardBundle
+fields:
+  snapshot: PaiWorkspaceSnapshot?
+  approvals: List<PaiApprovalItem>
+  receipts: List<PaiEffectProofReceipt>
+  securityAlerts: List<PaiSecurityAlert>
+  marketAlerts: List<PaiMarketAlert>
+  commands: List<PaiMobileCommand>

@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     )
     sync_gateway_enabled: bool = Field(default=True, alias="PAI_SYNC_GATEWAY_ENABLED")
     sync_token_ttl_seconds: int = Field(default=900, alias="PAI_SYNC_TOKEN_TTL_SECONDS")
+    serverpod_url: str = Field(
+        default="http://127.0.0.1:8080", alias="PAI_SERVERPOD_URL"
+    )
     google_workspace_mode: str = Field(
         default="synthetic", alias="GOOGLE_WORKSPACE_MODE"
     )

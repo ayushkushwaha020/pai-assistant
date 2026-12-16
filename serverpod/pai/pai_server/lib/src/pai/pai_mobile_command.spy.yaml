@@ -1,0 +1,12 @@
+class: PaiMobileCommand
+table: pai_mobile_command
+fields:
+  organizationId: String
+  commandType: String
+  instruction: String
+  status: String
+  responseSummary: String?
+  createdAtIso: String
+indexes:
+  pai_cmd_org_idx:
+    fields: organizationId

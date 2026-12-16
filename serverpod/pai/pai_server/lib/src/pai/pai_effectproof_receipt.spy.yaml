@@ -1,0 +1,20 @@
+class: PaiEffectProofReceipt
+table: pai_effectproof_receipt
+fields:
+  externalId: String
+  sequenceNumber: int
+  organizationId: String
+  requestingAgent: String
+  targetResource: String
+  verificationStatus: String
+  verificationNotes: String
+  evidenceHash: String
+  chainHash: String
+  signatureB64: String
+  timestampIso: String
+indexes:
+  pai_receipt_ext_idx:
+    fields: externalId
+    unique: true
+  pai_receipt_org_idx:
+    fields: organizationId

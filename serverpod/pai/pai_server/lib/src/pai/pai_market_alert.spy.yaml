@@ -1,0 +1,17 @@
+class: PaiMarketAlert
+table: pai_market_alert
+fields:
+  externalId: String
+  organizationId: String
+  competitorName: String
+  detectedChange: String
+  confidenceLevel: String
+  uncertainty: String
+  suggestedAction: String
+  sourceUrl: String
+indexes:
+  pai_mkt_ext_idx:
+    fields: externalId
+    unique: true
+  pai_mkt_org_idx:
+    fields: organizationId

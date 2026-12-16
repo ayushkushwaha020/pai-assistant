@@ -1,0 +1,22 @@
+class: PaiApprovalItem
+table: pai_approval_item
+fields:
+  externalId: String
+  organizationId: String
+  requestingAgent: String
+  actionType: String
+  targetResource: String
+  reason: String
+  riskLevel: String
+  potentialImpact: String
+  status: String
+  mobileDecision: String?
+  decidedBy: String?
+  syncedBackToDesktop: bool
+  createdAtIso: String
+indexes:
+  pai_approval_ext_idx:
+    fields: externalId
+    unique: true
+  pai_approval_org_idx:
+    fields: organizationId

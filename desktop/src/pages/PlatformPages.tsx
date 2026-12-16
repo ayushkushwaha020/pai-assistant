@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, QrCode, ShieldOff, Terminal } from 'lucide-react';
+import { Cloud, Download, QrCode, RefreshCw, ShieldOff, Terminal, Upload } from 'lucide-react';
 import { api } from '../services/apiClient';
 import { Badge } from '../components/Badge';
 import type { OperatingMode, SystemHealth } from '../types/api';
@@ -68,14 +68,26 @@ export function DevicesPage() {
     qr_payload: Record<string, unknown>;
   } | null>(null);
   const [syncInfo, setSyncInfo] = useState<{ recent_syncs: { id: string; payload_summary: string; synced_at: string }[] } | null>(null);
+  const [spConfig, setSpConfig] = useState<{
+    serverpod_url: string;
+    is_loopback: boolean;
+    allow_cloud_relay: boolean;
+    relay_secret_preview: string;
+    relay_secret?: string;
+  } | null>(null);
+  const [spUrlInput, setSpUrlInput] = useState('');
+  const [spStatusMsg, setSpStatusMsg] = useState<string | null>(null);
 
   async function load() {
-    const [d, s] = await Promise.all([
+    const [d, s, sp] = await Promise.all([
       api.request<typeof devices>('/devices'),
       api.request<typeof syncInfo>('/sync/status'),
+      api.request<typeof spConfig>('/sync/serverpod/config'),
     ]);
     setDevices(d);
     setSyncInfo(s);
+    setSpConfig(sp);
+    if (sp && !spUrlInput) setSpUrlInput(sp.serverpod_url);
   }
 
   useEffect(() => {
@@ -161,6 +173,108 @@ export function DevicesPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-100">
+              <Cloud size={16} className="text-violet-400" /> Serverpod Cloud &amp; Mobile Relay
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Sync sanitized governance snapshots, pending approvals, and EffectProof receipts to your Serverpod backend (local or Serverpod Cloud).
+            </p>
+          </div>
+          {spConfig ? (
+            <Badge tone={spConfig.is_loopback ? 'green' : spConfig.allow_cloud_relay ? 'violet' : 'amber'}>
+              {spConfig.is_loopback ? 'Loopback Relay' : spConfig.allow_cloud_relay ? 'Cloud Relay Enabled' : 'Remote Relay Guarded'}
+            </Badge>
+          ) : null}
+        </div>
+
+        {spConfig ? (
+          <div className="mt-4 space-y-3 text-xs">
+            <div className="flex flex-wrap gap-2">
+              <input
+                aria-label="Serverpod Relay URL"
+                value={spUrlInput}
+                onChange={(e) => setSpUrlInput(e.target.value)}
+                className="min-w-64 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const updated = await api.request<typeof spConfig>('/sync/serverpod/config', {
+                      method: 'PATCH',
+                      body: JSON.stringify({ serverpod_url: spUrlInput }),
+                    });
+                    setSpConfig((prev) => ({ ...(prev ?? updated!), ...updated! }));
+                    setSpStatusMsg('Saved Serverpod relay endpoint.');
+                  } catch (err) {
+                    setSpStatusMsg(err instanceof Error ? err.message : 'Invalid URL');
+                  }
+                }}
+                className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
+              >
+                Save URL
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await api.request<{ ok: boolean; error?: string }>('/sync/serverpod/push', { method: 'POST' });
+                    setSpStatusMsg(res.ok ? 'Pushed governance snapshot & EffectProof receipts to Serverpod.' : (res.error ?? 'Push failed'));
+                    await load();
+                  } catch (err) {
+                    setSpStatusMsg(err instanceof Error ? err.message : 'Push blocked');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-medium text-white hover:bg-violet-500"
+              >
+                <Upload size={13} /> Push Snapshot
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await api.request<{ ok: boolean; applied: unknown[]; error?: string }>('/sync/serverpod/pull', { method: 'POST' });
+                    setSpStatusMsg(res.ok ? `Pulled & executed ${res.applied.length} mobile decision(s).` : (res.error ?? 'Pull failed'));
+                    await load();
+                  } catch (err) {
+                    setSpStatusMsg(err instanceof Error ? err.message : 'Pull blocked');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-500"
+              >
+                <RefreshCw size={13} /> Pull Decisions
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <label className="flex items-center gap-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={spConfig.allow_cloud_relay}
+                  onChange={async (e) => {
+                    const updated = await api.request<typeof spConfig>('/sync/serverpod/config', {
+                      method: 'PATCH',
+                      body: JSON.stringify({ allow_cloud_relay: e.target.checked }),
+                    });
+                    setSpConfig((prev) => ({ ...(prev ?? updated!), ...updated! }));
+                  }}
+                  className="h-4 w-4 accent-violet-600"
+                />
+                Allow non-loopback Serverpod Cloud Relay while Local-Only AI is active
+              </label>
+              <span className="font-mono text-[11px] text-slate-400">
+                Relay Secret: {spConfig.relay_secret_preview}
+              </span>
+            </div>
+            {spStatusMsg ? (
+              <p className="rounded border border-blue-500/30 bg-blue-500/10 p-2.5 text-blue-200">{spStatusMsg}</p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       {(syncInfo?.recent_syncs ?? []).length > 0 ? (

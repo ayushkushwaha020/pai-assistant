@@ -19,6 +19,13 @@ from app.devices.gateway import (
     refresh_mobile_token,
     revoke_device,
 )
+from app.devices.serverpod_relay import (
+    build_governance_sync_bundle,
+    get_or_create_relay_config,
+    pull_decisions_from_serverpod,
+    push_to_serverpod_relay,
+    update_relay_config,
+)
 from app.effectproof.engine import verify_chain_integrity, verify_single_receipt
 from app.local_ai.router import is_local_only_enforced
 from app.models import (
@@ -123,6 +130,12 @@ class DeviceRevokeRequest(BaseModel):
 
 class MarketRssRequest(BaseModel):
     feed_url: str
+
+
+class ServerpodConfigPatchRequest(BaseModel):
+    serverpod_url: str | None = None
+    allow_cloud_relay: bool | None = None
+    relay_secret: str | None = None
 
 
 @router.get("/workspace/overview")
@@ -1058,3 +1071,73 @@ def sync_status(
             for n in notifs
         ],
     }
+
+
+@router.get("/sync/serverpod/config")
+def get_serverpod_relay_config(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    cfg = get_or_create_relay_config(db, claims.organization_id)
+    return {
+        "serverpod_url": cfg["serverpod_url"],
+        "is_loopback": cfg["is_loopback"],
+        "allow_cloud_relay": cfg["allow_cloud_relay"],
+        "relay_secret_preview": cfg["relay_secret_preview"],
+        "relay_secret": cfg["relay_secret"],
+    }
+
+
+@router.patch("/sync/serverpod/config")
+def patch_serverpod_relay_config(
+    req: ServerpodConfigPatchRequest,
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        cfg = update_relay_config(
+            db,
+            organization_id=claims.organization_id,
+            serverpod_url=req.serverpod_url,
+            allow_cloud_relay=req.allow_cloud_relay,
+            relay_secret=req.relay_secret,
+            updated_by=claims.user_id,
+        )
+        return {
+            "serverpod_url": cfg["serverpod_url"],
+            "is_loopback": cfg["is_loopback"],
+            "allow_cloud_relay": cfg["allow_cloud_relay"],
+            "relay_secret_preview": cfg["relay_secret_preview"],
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/sync/serverpod/bundle-preview")
+def preview_serverpod_bundle(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return build_governance_sync_bundle(db, claims.organization_id)
+
+
+@router.post("/sync/serverpod/push")
+async def push_serverpod_sync(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await push_to_serverpod_relay(db, claims.organization_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.post("/sync/serverpod/pull")
+async def pull_serverpod_decisions(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await pull_decisions_from_serverpod(db, claims.organization_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc

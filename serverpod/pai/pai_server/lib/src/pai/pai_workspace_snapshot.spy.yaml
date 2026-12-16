@@ -1,0 +1,18 @@
+class: PaiWorkspaceSnapshot
+table: pai_workspace_snapshot
+fields:
+  organizationId: String
+  organizationName: String
+  delayedOrdersCount: int
+  overdueInvoicesCount: int
+  revenueAtRiskUsd: double
+  openSecurityFindings: int
+  activeMarketAlerts: int
+  verifiedReceiptsCount: int
+  effectProofChainIntact: bool
+  emergencyPaused: bool
+  lastSyncedAtIso: String
+indexes:
+  pai_snapshot_org_idx:
+    fields: organizationId
+    unique: true

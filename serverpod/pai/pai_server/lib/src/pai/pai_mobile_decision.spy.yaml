@@ -1,0 +1,5 @@
+class: PaiMobileDecision
+fields:
+  externalId: String
+  decision: String
+  decidedBy: String

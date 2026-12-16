@@ -1,0 +1,16 @@
+class: PaiSecurityAlert
+table: pai_security_alert
+fields:
+  externalId: String
+  organizationId: String
+  eventType: String
+  severity: String
+  summary: String
+  recommendedRemediation: String
+  timestampIso: String
+indexes:
+  pai_sec_ext_idx:
+    fields: externalId
+    unique: true
+  pai_sec_org_idx:
+    fields: organizationId
