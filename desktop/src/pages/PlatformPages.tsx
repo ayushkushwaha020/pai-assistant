@@ -51,13 +51,35 @@ export function IntegrationsPage() {
   const [ghMsg, setGhMsg] = useState<string | null>(null);
   const [ghBusy, setGhBusy] = useState(false);
 
+  const [oauthState, setOauthState] = useState<{
+    github_oauth_configured: boolean;
+    github_callback_url: string;
+    google_oauth_configured: boolean;
+    google_callback_url: string;
+    gh_cli: { available: boolean; logged_in: boolean; account: string | null };
+    google: { connected: boolean; email: string | null; scopes: string[] };
+  } | null>(null);
+  const [showOAuthSetup, setShowOAuthSetup] = useState(false);
+  const [ghClientId, setGhClientId] = useState('');
+  const [ghClientSecret, setGhClientSecret] = useState('');
+  const [googleClientId, setGoogleClientId] = useState('');
+  const [googleClientSecret, setGoogleClientSecret] = useState('');
+  const [googleLiveData, setGoogleLiveData] = useState<{
+    gmail_messages_count: number;
+    drive_files: { id: string; name: string; mimeType: string }[];
+    calendar_events: { summary?: string; start?: string }[];
+  } | null>(null);
+  const [oauthMsg, setOauthMsg] = useState<string | null>(null);
+
   async function loadAll() {
-    const [ws, gh] = await Promise.all([
+    const [ws, gh, oa] = await Promise.all([
       api.request<{ integrations: typeof integrations }>('/workspace/overview'),
       api.request<typeof ghStatus>('/integrations/github/status'),
+      api.request<typeof oauthState>('/integrations/oauth/config'),
     ]);
     setIntegrations(ws.integrations);
     setGhStatus(gh);
+    setOauthState(oa);
     if (gh?.connection?.github_username && !ghUser) {
       setGhUser(gh.connection.github_username);
     }
@@ -66,6 +88,82 @@ export function IntegrationsPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  async function handleConnectGhCli() {
+    setGhBusy(true);
+    setGhMsg(null);
+    try {
+      const res = await api.request<typeof ghStatus>('/integrations/github/connect-gh-cli', {
+        method: 'POST',
+      });
+      setGhStatus(res);
+      await loadAll();
+      setGhMsg(
+        `Signed in via local GitHub CLI (@${res?.connection?.github_username}) — synced ${res?.connection?.repo_count ?? 0} repositories.`
+      );
+    } catch (err) {
+      setGhMsg(err instanceof Error ? err.message : 'GitHub CLI sign-in failed.');
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
+  async function handleOAuthLogin(provider: 'github' | 'google') {
+    setOauthMsg(null);
+    try {
+      const res = await api.request<{ auth_url: string }>(
+        `/integrations/oauth/${provider}/start`
+      );
+      window.open(res.auth_url, '_blank', 'noopener');
+      setOauthMsg(
+        `Opened ${provider.toUpperCase()} login in a new tab. Complete consent there, then return and click Sync.`
+      );
+    } catch (err) {
+      setOauthMsg(err instanceof Error ? err.message : `${provider} OAuth failed.`);
+      setShowOAuthSetup(true);
+    }
+  }
+
+  async function handleSaveOAuthConfig() {
+    setOauthMsg(null);
+    try {
+      const updated = await api.request<typeof oauthState>('/integrations/oauth/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          github_client_id: ghClientId || null,
+          github_client_secret: ghClientSecret || null,
+          google_client_id: googleClientId || null,
+          google_client_secret: googleClientSecret || null,
+        }),
+      });
+      setOauthState(updated);
+      setGhClientSecret('');
+      setGoogleClientSecret('');
+      setOauthMsg('Saved OAuth Client ID/Secret securely via Windows DPAPI.');
+    } catch (err) {
+      setOauthMsg(err instanceof Error ? err.message : 'Failed saving OAuth config.');
+    }
+  }
+
+  async function handleGoogleSync() {
+    setOauthMsg(null);
+    try {
+      const data = await api.request<typeof googleLiveData>('/integrations/google/sync', {
+        method: 'POST',
+      });
+      setGoogleLiveData(data);
+      setOauthMsg('Synced live Gmail, Google Drive & Calendar items.');
+    } catch (err) {
+      setOauthMsg(err instanceof Error ? err.message : 'Google sync failed.');
+    }
+  }
+
+  async function handleGoogleDisconnect() {
+    await api.request('/integrations/google', { method: 'DELETE' });
+    setGoogleLiveData(null);
+    await loadAll();
+    setOauthMsg('Disconnected Google OAuth.');
+  }
 
   async function handleGitHubConnect() {
     setGhBusy(true);
@@ -124,6 +222,153 @@ export function IntegrationsPage() {
           Least-privilege OAuth, real GitHub repository telemetry, and local DPAPI-encrypted credentials (never returned to the frontend).
         </p>
       </div>
+
+      <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-100">One-Click Account Logins (GitHub &amp; Google Services)</h2>
+            <p className="mt-1 text-slate-400">
+              Sign in directly with OAuth 2.0 (or local GitHub CLI session) instead of manually pasting PAT tokens.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowOAuthSetup((v) => !v)}
+            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+          >
+            {showOAuthSetup ? 'Hide OAuth App Setup' : 'OAuth App Setup (Client IDs)'}
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-slate-100">GitHub Account</span>
+              <Badge tone={ghStatus?.connected ? 'green' : 'amber'}>
+                {ghStatus?.connected ? `@${ghStatus.connection?.github_username}` : 'Signed Out'}
+              </Badge>
+            </div>
+            <p className="mt-1 text-slate-400">
+              Scopes: repos, commits, PRs, Actions CI &amp; security alerts.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {oauthState?.gh_cli.logged_in ? (
+                <button
+                  type="button"
+                  disabled={ghBusy}
+                  onClick={handleConnectGhCli}
+                  className="rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  {ghBusy ? 'Syncing...' : `Login via GitHub CLI (@${oauthState.gh_cli.account ?? 'local'})`}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => handleOAuthLogin('github')}
+                className="rounded-lg border border-blue-500/40 bg-blue-600/20 px-3 py-2 font-semibold text-blue-200 hover:bg-blue-600/30"
+              >
+                Sign in with GitHub (OAuth)
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-slate-100">Google Account (All Services)</span>
+              <Badge tone={oauthState?.google.connected ? 'green' : 'amber'}>
+                {oauthState?.google.connected ? oauthState.google.email ?? 'Connected' : 'Not Connected'}
+              </Badge>
+            </div>
+            <p className="mt-1 text-slate-400">
+              PKCE Scopes: Gmail, Drive, Docs, Sheets &amp; Calendar.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleOAuthLogin('google')}
+                className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-500"
+              >
+                Sign in with Google (OAuth PKCE)
+              </button>
+              {oauthState?.google.connected ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleGoogleSync}
+                    className="rounded-lg border border-emerald-500/40 px-3 py-2 text-emerald-300 hover:bg-emerald-500/15"
+                  >
+                    Sync Real Data
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGoogleDisconnect}
+                    className="rounded-lg border border-rose-500/40 px-3 py-2 text-rose-300 hover:bg-rose-500/15"
+                  >
+                    Disconnect
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        {oauthMsg ? <p className="mt-3 text-blue-300">{oauthMsg}</p> : null}
+
+        {googleLiveData ? (
+          <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+            <div className="font-semibold text-emerald-200">
+              Live Google Workspace: {googleLiveData.gmail_messages_count} Gmail messages • {googleLiveData.drive_files.length} Drive files • {googleLiveData.calendar_events.length} Calendar events
+            </div>
+          </div>
+        ) : null}
+
+        {showOAuthSetup ? (
+          <div className="mt-4 space-y-3 rounded-lg border border-slate-700 bg-slate-950/80 p-4">
+            <div className="text-slate-300">
+              Paste your own OAuth App credentials (sealed locally with Windows DPAPI, never exposed back):
+              <div className="mt-1 font-mono text-[11px] text-slate-400">
+                GitHub Callback: {oauthState?.github_callback_url} <br />
+                Google Callback: {oauthState?.google_callback_url}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <input
+                placeholder={`GitHub Client ID ${oauthState?.github_oauth_configured ? '(configured)' : ''}`}
+                value={ghClientId}
+                onChange={(e) => setGhClientId(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100"
+              />
+              <input
+                type="password"
+                placeholder="GitHub Client Secret"
+                value={ghClientSecret}
+                onChange={(e) => setGhClientSecret(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100"
+              />
+              <input
+                placeholder={`Google Client ID ${oauthState?.google_oauth_configured ? '(configured)' : ''}`}
+                value={googleClientId}
+                onChange={(e) => setGoogleClientId(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100"
+              />
+              <input
+                type="password"
+                placeholder="Google Client Secret"
+                value={googleClientSecret}
+                onChange={(e) => setGoogleClientSecret(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveOAuthConfig}
+              className="rounded-lg bg-violet-600 px-4 py-2 font-semibold text-white hover:bg-violet-500"
+            >
+              Save OAuth Credentials (DPAPI)
+            </button>
+          </div>
+        ) : null}
+      </section>
 
       <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">

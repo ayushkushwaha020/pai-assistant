@@ -14,7 +14,9 @@ export type NavSectionId =
   | 'integrations'
   | 'devices'
   | 'reports'
-  | 'settings';
+  | 'settings'
+  | 'projects'
+  | 'game-zone';
 
 export type OperatingMode =
   | 'NORMAL'

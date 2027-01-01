@@ -7,7 +7,9 @@ import {
   CheckSquare,
   Cpu,
   FileBarChart,
+  FolderGit2,
   FolderKanban,
+  Gamepad2,
   LayoutDashboard,
   Link2,
   PauseCircle,
@@ -46,6 +48,11 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'devices', label: 'Device Sync', icon: <Smartphone size={16} /> },
   { id: 'reports', label: 'Reports', icon: <FileBarChart size={16} /> },
   { id: 'settings', label: 'Settings', icon: <Settings size={16} /> },
+];
+
+export const EXTENSION_NAV_ITEMS: NavItem[] = [
+  { id: 'projects', label: 'PR Copilot & Repos', icon: <FolderGit2 size={16} /> },
+  { id: 'game-zone', label: 'Game Zone', icon: <Gamepad2 size={16} /> },
 ];
 
 export function AppShell({
@@ -116,6 +123,36 @@ export function AppShell({
               );
             })}
           </ul>
+
+          <div className="mt-4 border-t border-slate-800/80 pt-3">
+            <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              Studio &amp; Portfolio
+            </div>
+            <ul className="space-y-0.5">
+              {EXTENSION_NAV_ITEMS.map((item) => {
+                const active = item.id === activeNav;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectNav(item.id)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                        active
+                          ? 'bg-violet-600/20 text-violet-200 ring-1 ring-violet-500/40'
+                          : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className={active ? 'text-violet-400' : 'text-slate-400'}>{item.icon}</span>
+                        <span>{item.label}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </nav>
 
         <div className="border-t border-slate-800 p-3 text-[11px] text-slate-400">

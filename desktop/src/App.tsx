@@ -17,6 +17,7 @@ import {
   ReportsPage,
   SettingsPage,
 } from './pages/PlatformPages';
+import { GameZonePage, PortfolioReviewPage } from './pages/PortfolioGamePages';
 
 export function App() {
   const [activeNav, setActiveNav] = useState<NavSectionId>('overview');
@@ -24,6 +25,7 @@ export function App() {
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [backendError, setBackendError] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<string | null>(null);
 
   const refreshGlobalState = useCallback(async () => {
     try {
@@ -113,6 +115,15 @@ export function App() {
       {activeNav === 'reports' && <ReportsPage />}
       {activeNav === 'settings' && (
         <SettingsPage health={health} onSettingsChanged={refreshGlobalState} />
+      )}
+      {activeNav === 'projects' && <PortfolioReviewPage initialTarget={reviewTarget} />}
+      {activeNav === 'game-zone' && (
+        <GameZonePage
+          onReviewRepo={(repo) => {
+            setReviewTarget(repo);
+            setActiveNav('projects');
+          }}
+        />
       )}
     </AppShell>
   );

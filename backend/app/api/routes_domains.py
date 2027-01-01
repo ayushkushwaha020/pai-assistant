@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -27,10 +28,26 @@ from app.devices.serverpod_relay import (
     update_relay_config,
 )
 from app.effectproof.engine import verify_chain_integrity, verify_single_receipt
+from app.integrations.game_zone import get_ayu_games_catalog
 from app.integrations.github_client import (
     connect_and_sync_github,
     disconnect_github,
     get_github_status,
+)
+from app.integrations.oauth_manager import (
+    complete_github_oauth,
+    complete_google_oauth,
+    connect_github_via_gh_cli,
+    disconnect_google_oauth,
+    fetch_google_workspace_live,
+    get_oauth_status,
+    save_oauth_app_config,
+    start_github_oauth,
+    start_google_oauth,
+)
+from app.integrations.pr_copilot_reviewer import (
+    get_portfolio_overview,
+    run_pr_copilot_review,
 )
 from app.local_ai.router import is_local_only_enforced
 from app.models import (
@@ -146,6 +163,19 @@ class ServerpodConfigPatchRequest(BaseModel):
 class GitHubConnectRequest(BaseModel):
     github_username: str = ""
     personal_access_token: str | None = None
+
+
+class OAuthAppConfigRequest(BaseModel):
+    github_client_id: str | None = None
+    github_client_secret: str | None = None
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+
+
+class RepoReviewRequest(BaseModel):
+    target_id: str | None = None
+    use_local_llm: bool = True
+    max_repos: int = 8
 
 
 @router.get("/workspace/overview")
@@ -1209,3 +1239,157 @@ def github_integration_disconnect(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     return disconnect_github(db, claims.organization_id)
+
+
+@router.get("/integrations/oauth/config")
+def oauth_status_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return get_oauth_status(db, claims.organization_id)
+
+
+@router.post("/integrations/oauth/config")
+def oauth_save_config_route(
+    req: OAuthAppConfigRequest,
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return save_oauth_app_config(
+        db,
+        org_id=claims.organization_id,
+        github_client_id=req.github_client_id,
+        github_client_secret=req.github_client_secret,
+        google_client_id=req.google_client_id,
+        google_client_secret=req.google_client_secret,
+        updated_by=claims.user_id,
+    )
+
+
+@router.post("/integrations/github/connect-gh-cli")
+async def github_connect_gh_cli_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await connect_github_via_gh_cli(db, claims.organization_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/integrations/oauth/github/start")
+def oauth_github_start_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return start_github_oauth(db, claims.organization_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/integrations/oauth/github/callback", response_class=HTMLResponse)
+async def oauth_github_callback_route(
+    code: str = Query(...),
+    state: str = Query(...),
+    db: Session = Depends(get_db),
+) -> str:
+    try:
+        await complete_github_oauth(db, code=code, state=state)
+        return (
+            "<html><body style='background:#070b14;color:#e2e8f0;font-family:sans-serif;padding:32px'>"
+            "<h2>GitHub Connected to PAI ASSISTANT</h2>"
+            "<p>Repositories and security alerts synced cleanly. You may return to <a href='http://127.0.0.1:1420/' style='color:#60a5fa'>PAI ASSISTANT Desktop</a>.</p>"
+            "</body></html>"
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/integrations/oauth/google/start")
+def oauth_google_start_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return start_google_oauth(db, claims.organization_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/integrations/oauth/google/callback", response_class=HTMLResponse)
+async def oauth_google_callback_route(
+    code: str = Query(...),
+    state: str = Query(...),
+    db: Session = Depends(get_db),
+) -> str:
+    try:
+        res = await complete_google_oauth(db, code=code, state=state)
+        return (
+            "<html><body style='background:#070b14;color:#e2e8f0;font-family:sans-serif;padding:32px'>"
+            f"<h2>Google Account Connected ({res.get('email') or 'Verified'})</h2>"
+            "<p>Gmail, Drive, Docs, Sheets &amp; Calendar scopes saved via DPAPI. Return to <a href='http://127.0.0.1:1420/' style='color:#60a5fa'>PAI ASSISTANT Desktop</a>.</p>"
+            "</body></html>"
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/integrations/google/sync")
+async def google_workspace_sync_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await fetch_google_workspace_live(db, claims.organization_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@router.delete("/integrations/google")
+def google_workspace_disconnect_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return disconnect_google_oauth(db, claims.organization_id)
+
+
+@router.get("/projects/portfolio")
+def portfolio_overview_route(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return get_portfolio_overview(db, claims.organization_id)
+
+
+@router.post("/projects/review")
+async def portfolio_pr_copilot_review_route(
+    req: RepoReviewRequest,
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await run_pr_copilot_review(
+            db,
+            organization_id=claims.organization_id,
+            target_id=req.target_id,
+            use_local_llm=req.use_local_llm,
+            max_repos=req.max_repos,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/games/ayu-games")
+async def ayu_games_catalog_route(
+    check_live: bool = Query(default=False),
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return await get_ayu_games_catalog(
+        db,
+        organization_id=claims.organization_id,
+        check_live=check_live,
+    )
