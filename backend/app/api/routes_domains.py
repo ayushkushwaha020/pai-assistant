@@ -27,6 +27,11 @@ from app.devices.serverpod_relay import (
     update_relay_config,
 )
 from app.effectproof.engine import verify_chain_integrity, verify_single_receipt
+from app.integrations.github_client import (
+    connect_and_sync_github,
+    disconnect_github,
+    get_github_status,
+)
 from app.local_ai.router import is_local_only_enforced
 from app.models import (
     ActionProposal,
@@ -136,6 +141,11 @@ class ServerpodConfigPatchRequest(BaseModel):
     serverpod_url: str | None = None
     allow_cloud_relay: bool | None = None
     relay_secret: str | None = None
+
+
+class GitHubConnectRequest(BaseModel):
+    github_username: str = ""
+    personal_access_token: str | None = None
 
 
 @router.get("/workspace/overview")
@@ -1141,3 +1151,61 @@ async def pull_serverpod_decisions(
         return await pull_decisions_from_serverpod(db, claims.organization_id)
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.get("/integrations/github/status")
+def github_integration_status(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return get_github_status(db, claims.organization_id)
+
+
+@router.post("/integrations/github/connect")
+async def github_integration_connect(
+    req: GitHubConnectRequest,
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await connect_and_sync_github(
+            db,
+            organization_id=claims.organization_id,
+            github_username=req.github_username,
+            personal_access_token=req.personal_access_token,
+            updated_by=claims.user_id,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/integrations/github/sync")
+async def github_integration_resync(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    current = get_github_status(db, claims.organization_id)
+    if not current["connected"] or not current.get("connection"):
+        raise HTTPException(status_code=400, detail="No GitHub account connected yet.")
+    username = current["connection"].get("github_username", "")
+    try:
+        return await connect_and_sync_github(
+            db,
+            organization_id=claims.organization_id,
+            github_username=username,
+            updated_by=claims.user_id,
+        )
+    except (PermissionError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/integrations/github")
+def github_integration_disconnect(
+    claims: TokenClaims = Depends(require_desktop_session),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return disconnect_github(db, claims.organization_id)

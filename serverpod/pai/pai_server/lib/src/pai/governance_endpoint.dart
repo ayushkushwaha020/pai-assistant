@@ -1,27 +1,16 @@
 import 'dart:convert';
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
+import 'auth_helper.dart';
+import 'github_endpoint.dart';
 
 class GovernanceEndpoint extends Endpoint {
-  void _verifyRelaySecret(Session session, String relaySecret) {
-    final configured = session.passwords['relaySecret'];
-    if (configured != null && configured.isNotEmpty) {
-      if (relaySecret != configured) {
-        throw Exception('Unauthorized Serverpod relay secret.');
-      }
-      return;
-    }
-    if (relaySecret.trim().length < 12) {
-      throw Exception('Relay secret must be at least 12 characters.');
-    }
-  }
-
   Future<Map<String, dynamic>> syncFromDesktop(
     Session session,
     String relaySecret,
     String bundleJson,
   ) async {
-    _verifyRelaySecret(session, relaySecret);
+    verifyRelaySecret(session, relaySecret);
     final decoded = jsonDecode(bundleJson) as Map<String, dynamic>;
     final snapMap = decoded['snapshot'] as Map<String, dynamic>?;
     final orgId = (snapMap?['organizationId'] as String?) ?? 'org-nova-commerce';
@@ -40,7 +29,7 @@ class GovernanceEndpoint extends Endpoint {
           id: existingSnap?.id,
           organizationId: orgId,
           organizationName:
-              (snapMap['organizationName'] as String?) ?? 'Nova Commerce',
+              (snapMap['organizationName'] as String?) ?? 'Synced Workspace',
           delayedOrdersCount: (snapMap['delayedOrdersCount'] as num?)?.toInt() ?? 0,
           overdueInvoicesCount:
               (snapMap['overdueInvoicesCount'] as num?)?.toInt() ?? 0,
@@ -204,7 +193,7 @@ class GovernanceEndpoint extends Endpoint {
     String relaySecret,
     String organizationId,
   ) async {
-    _verifyRelaySecret(session, relaySecret);
+    verifyRelaySecret(session, relaySecret);
     final pending = await PaiApprovalItem.db.find(
       session,
       where: (t) =>
@@ -227,121 +216,52 @@ class GovernanceEndpoint extends Endpoint {
     return out;
   }
 
-  Future<void> _seedNovaDemoIfEmpty(
-    Session session,
-    String organizationId,
-  ) async {
-    final existing = await PaiWorkspaceSnapshot.db.findFirstRow(
-      session,
-      where: (t) => t.organizationId.equals(organizationId),
-    );
-    if (existing != null) return;
-
-    await PaiWorkspaceSnapshot.db.insertRow(
-      session,
-      PaiWorkspaceSnapshot(
-        organizationId: organizationId,
-        organizationName: 'Nova Commerce (Serverpod Seed)',
-        delayedOrdersCount: 2,
-        overdueInvoicesCount: 1,
-        revenueAtRiskUsd: 49335.0,
-        openSecurityFindings: 3,
-        activeMarketAlerts: 3,
-        verifiedReceiptsCount: 0,
-        effectProofChainIntact: true,
-        emergencyPaused: false,
-        lastSyncedAtIso: DateTime.now().toUtc().toIso8601String(),
-      ),
-    );
-
-    await PaiApprovalItem.db.insertRow(
-      session,
-      PaiApprovalItem(
-        externalId: 'demo-sup-followup-01',
-        organizationId: organizationId,
-        requestingAgent: 'autonomous_operations',
-        actionType: 'SEND_SUPPLIER_FOLLOWUP',
-        targetResource: 'SUP-001',
-        reason:
-            'Send overdue invoice follow-up to Apex Precision Logistics for INV-2026-0814 (\$14,850) blocking ORD-9041.',
-        riskLevel: 'MEDIUM',
-        potentialImpact:
-            'Dispatches supplier remittance notice and releases NC-PRO-X1 chassis batch.',
-        status: 'PENDING',
-        syncedBackToDesktop: false,
-        createdAtIso: DateTime.now().toUtc().toIso8601String(),
-      ),
-    );
-
-    await PaiSecurityAlert.db.insertRow(
-      session,
-      PaiSecurityAlert(
-        externalId: 'EVT-SEC-02',
-        organizationId: organizationId,
-        eventType: 'PROMPT_INJECTION_ATTEMPT',
-        severity: 'CRITICAL',
-        summary:
-            'Blocked untrusted email EML-004 attempting to modify supplier SUP-003 bank account.',
-        recommendedRemediation:
-            'Email quarantined by deterministic policy outside LLM.',
-        timestampIso: DateTime.now().toUtc().toIso8601String(),
-      ),
-    );
-
-    await PaiMarketAlert.db.insertRow(
-      session,
-      PaiMarketAlert(
-        externalId: 'MKT-OBS-001',
-        organizationId: organizationId,
-        competitorName: 'Kestrel Commerce',
-        detectedChange:
-            'Price decreased by 14.0% (\$299 -> \$257) on competing bundle + free shipping.',
-        confidenceLevel: 'HIGH (0.88 on observed change)',
-        uncertainty: 'Promotion end date and inventory depth are unknown.',
-        suggestedAction:
-            'Resolve ORD-9041 hold first; prepare targeted shipping credit offer.',
-        sourceUrl: 'https://kestrelcommerce.example/pricing/pro-bundle',
-      ),
-    );
-  }
-
-  Future<PaiDashboardBundle> getDashboardBundle(
-    Session session,
-    String organizationId,
-  ) async {
-    await _seedNovaDemoIfEmpty(session, organizationId);
+  /// Returns strictly the signed-in user's workspace bundle (zero auto-seeded fake data).
+  Future<PaiDashboardBundle> getDashboardBundle(Session session) async {
+    final orgId = requireAuthenticatedOrgId(session);
 
     final snapshot = await PaiWorkspaceSnapshot.db.findFirstRow(
       session,
-      where: (t) => t.organizationId.equals(organizationId),
+      where: (t) => t.organizationId.equals(orgId),
     );
     final approvals = await PaiApprovalItem.db.find(
       session,
-      where: (t) => t.organizationId.equals(organizationId),
+      where: (t) => t.organizationId.equals(orgId),
       orderBy: (t) => t.id.desc(),
       limit: 30,
     );
     final receipts = await PaiEffectProofReceipt.db.find(
       session,
-      where: (t) => t.organizationId.equals(organizationId),
+      where: (t) => t.organizationId.equals(orgId),
       orderBy: (t) => t.sequenceNumber.desc(),
       limit: 30,
     );
     final securityAlerts = await PaiSecurityAlert.db.find(
       session,
-      where: (t) => t.organizationId.equals(organizationId),
-      limit: 20,
+      where: (t) => t.organizationId.equals(orgId),
+      orderBy: (t) => t.id.desc(),
+      limit: 30,
     );
     final marketAlerts = await PaiMarketAlert.db.find(
       session,
-      where: (t) => t.organizationId.equals(organizationId),
+      where: (t) => t.organizationId.equals(orgId),
       limit: 20,
     );
     final commands = await PaiMobileCommand.db.find(
       session,
-      where: (t) => t.organizationId.equals(organizationId),
+      where: (t) => t.organizationId.equals(orgId),
       orderBy: (t) => t.id.desc(),
       limit: 20,
+    );
+    final githubConnection = await PaiGitHubConnection.db.findFirstRow(
+      session,
+      where: (t) => t.organizationId.equals(orgId),
+    );
+    final githubRepos = await PaiGitHubRepo.db.find(
+      session,
+      where: (t) => t.organizationId.equals(orgId),
+      orderBy: (t) => t.securityScore,
+      limit: 30,
     );
 
     return PaiDashboardBundle(
@@ -351,6 +271,8 @@ class GovernanceEndpoint extends Endpoint {
       securityAlerts: securityAlerts,
       marketAlerts: marketAlerts,
       commands: commands,
+      githubConnection: githubConnection,
+      githubRepos: githubRepos,
     );
   }
 
@@ -358,27 +280,153 @@ class GovernanceEndpoint extends Endpoint {
     Session session,
     String externalId,
     String decision,
-    String decidedBy,
   ) async {
+    final orgId = requireAuthenticatedOrgId(session);
     final normalized = decision.toUpperCase().trim();
     if (normalized != 'APPROVE' && normalized != 'REJECT') {
       throw Exception('Decision must be APPROVE or REJECT.');
     }
     final existing = await PaiApprovalItem.db.findFirstRow(
       session,
-      where: (t) => t.externalId.equals(externalId),
+      where: (t) =>
+          t.organizationId.equals(orgId) & t.externalId.equals(externalId),
     );
     if (existing == null) {
-      throw Exception('Approval item $externalId not found.');
+      throw Exception('Approval item $externalId not found in your workspace.');
     }
     if (existing.status != 'PENDING') {
       throw Exception('Approval $externalId already finalized (${existing.status}).');
     }
+
     existing.mobileDecision = normalized;
-    existing.decidedBy = decidedBy;
-    existing.status =
-        normalized == 'APPROVE' ? 'MOBILE_APPROVED' : 'MOBILE_REJECTED';
+    existing.decidedBy = orgId;
     existing.syncedBackToDesktop = false;
+
+    if (normalized == 'APPROVE' &&
+        existing.actionType == 'GITHUB_CREATE_SECURITY_ISSUE') {
+      await _executeGitHubSecurityIssueWithEffectProof(session, orgId, existing);
+    } else {
+      existing.status =
+          normalized == 'APPROVE' ? 'MOBILE_APPROVED' : 'MOBILE_REJECTED';
+    }
+
     return await PaiApprovalItem.db.updateRow(session, existing);
+  }
+
+  Future<void> _executeGitHubSecurityIssueWithEffectProof(
+    Session session,
+    String orgId,
+    PaiApprovalItem item,
+  ) async {
+    final cred = await PaiGitHubCredential.db.findFirstRow(
+      session,
+      where: (t) => t.organizationId.equals(orgId),
+    );
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final latestReceipt = await PaiEffectProofReceipt.db.findFirstRow(
+      session,
+      where: (t) => t.organizationId.equals(orgId),
+      orderBy: (t) => t.sequenceNumber.desc(),
+    );
+    final nextSeq = (latestReceipt?.sequenceNumber ?? 0) + 1;
+    final prevChain = latestReceipt?.chainHash ?? 'GENESIS';
+
+    if (cred == null || cred.personalAccessToken.trim().isEmpty) {
+      item.status = 'MOBILE_APPROVED';
+      final notes =
+          'Approved, but GitHub Personal Access Token with issue-write permission is required to open issue on ${item.targetResource}.';
+      final evHash = sha256Hex('$orgId|${item.externalId}|UNAVAILABLE|$nowIso');
+      final chHash = sha256Hex('$prevChain|$nextSeq|$evHash');
+      await PaiEffectProofReceipt.db.insertRow(
+        session,
+        PaiEffectProofReceipt(
+          externalId: 'rcpt-gh-$nextSeq-${DateTime.now().millisecondsSinceEpoch}',
+          sequenceNumber: nextSeq,
+          organizationId: orgId,
+          requestingAgent: item.requestingAgent,
+          targetResource: item.targetResource,
+          verificationStatus: 'VERIFICATION_UNAVAILABLE',
+          verificationNotes: notes,
+          evidenceHash: evHash,
+          chainHash: chHash,
+          signatureB64: 'serverpod-sha256-attestation',
+          timestampIso: nowIso,
+        ),
+      );
+      return;
+    }
+
+    final res = await GitHubEndpoint.apiClient.postJson(
+      '/repos/${item.targetResource}/issues',
+      {
+        'title': '[PAI ASSISTANT Security Audit] Remediate repository security posture',
+        'body':
+            'Automated remediation task approved by workspace owner via PAI ASSISTANT.\n\n'
+            '**Finding:** ${item.reason}\n'
+            '**Action Type:** ${item.actionType}\n'
+            '**Timestamp:** $nowIso\n',
+      },
+      token: cred.personalAccessToken,
+    );
+
+    if (res.statusCode == 201 && res.body is Map) {
+      final issueMap = res.body as Map;
+      final issueUrl = (issueMap['html_url'] as String?) ?? item.targetResource;
+      final issueNum = issueMap['number'];
+      item.status = 'EXECUTED_VERIFIED';
+      item.syncedBackToDesktop = true;
+
+      final notes = 'Verified GitHub Issue #$issueNum created at $issueUrl';
+      final evHash = sha256Hex('$orgId|${item.externalId}|$issueUrl|$nowIso');
+      final chHash = sha256Hex('$prevChain|$nextSeq|$evHash');
+      await PaiEffectProofReceipt.db.insertRow(
+        session,
+        PaiEffectProofReceipt(
+          externalId: 'rcpt-gh-$nextSeq-${DateTime.now().millisecondsSinceEpoch}',
+          sequenceNumber: nextSeq,
+          organizationId: orgId,
+          requestingAgent: item.requestingAgent,
+          targetResource: item.targetResource,
+          verificationStatus: 'VERIFIED',
+          verificationNotes: notes,
+          evidenceHash: evHash,
+          chainHash: chHash,
+          signatureB64: 'serverpod-sha256-attestation',
+          timestampIso: nowIso,
+        ),
+      );
+
+      final snap = await PaiWorkspaceSnapshot.db.findFirstRow(
+        session,
+        where: (t) => t.organizationId.equals(orgId),
+      );
+      if (snap != null) {
+        snap.verifiedReceiptsCount = snap.verifiedReceiptsCount + 1;
+        snap.lastSyncedAtIso = nowIso;
+        await PaiWorkspaceSnapshot.db.updateRow(session, snap);
+      }
+    } else {
+      item.status = 'MOBILE_APPROVED';
+      final notes =
+          'GitHub API rejected issue creation (HTTP ${res.statusCode}). Ensure PAT has repo/issues write access.';
+      final evHash = sha256Hex('$orgId|${item.externalId}|HTTP_${res.statusCode}|$nowIso');
+      final chHash = sha256Hex('$prevChain|$nextSeq|$evHash');
+      await PaiEffectProofReceipt.db.insertRow(
+        session,
+        PaiEffectProofReceipt(
+          externalId: 'rcpt-gh-$nextSeq-${DateTime.now().millisecondsSinceEpoch}',
+          sequenceNumber: nextSeq,
+          organizationId: orgId,
+          requestingAgent: item.requestingAgent,
+          targetResource: item.targetResource,
+          verificationStatus: 'VERIFICATION_UNAVAILABLE',
+          verificationNotes: notes,
+          evidenceHash: evHash,
+          chainHash: chHash,
+          signatureB64: 'serverpod-sha256-attestation',
+          timestampIso: nowIso,
+        ),
+      );
+    }
   }
 }

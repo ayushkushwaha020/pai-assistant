@@ -1,0 +1,19 @@
+class: PaiGitHubConnection
+table: pai_github_connection
+fields:
+  organizationId: String
+  githubUsername: String
+  hasToken: bool
+  tokenPreview: String
+  repoCount: int
+  publicRepoCount: int
+  privateRepoCount: int
+  totalOpenIssues: int
+  totalOpenPrs: int
+  failingCiCount: int
+  securityFindingsCount: int
+  lastSyncedAtIso: String
+indexes:
+  pai_gh_conn_org_idx:
+    fields: organizationId
+    unique: true

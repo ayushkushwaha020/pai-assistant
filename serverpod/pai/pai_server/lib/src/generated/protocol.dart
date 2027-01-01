@@ -25,6 +25,9 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 import 'pai/pai_approval_item.dart' as _i7cy8r9x;
 import 'pai/pai_dashboard_bundle.dart' as _i2uwekzf;
 import 'pai/pai_effectproof_receipt.dart' as _is38610k;
+import 'pai/pai_github_connection.dart' as _i20d3sko;
+import 'pai/pai_github_credential.dart' as _i2qarljt;
+import 'pai/pai_github_repo.dart' as _iyikb8zy;
 import 'pai/pai_market_alert.dart' as _ichfsqo6;
 import 'pai/pai_mobile_command.dart' as _i9qm4r78;
 import 'pai/pai_mobile_decision.dart' as _ilplbwbj;
@@ -34,6 +37,9 @@ export 'greetings/greeting.dart';
 export 'pai/pai_approval_item.dart';
 export 'pai/pai_dashboard_bundle.dart';
 export 'pai/pai_effectproof_receipt.dart';
+export 'pai/pai_github_connection.dart';
+export 'pai/pai_github_credential.dart';
+export 'pai/pai_github_repo.dart';
 export 'pai/pai_market_alert.dart';
 export 'pai/pai_mobile_command.dart';
 export 'pai/pai_mobile_decision.dart';
@@ -57,6 +63,9 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i7cy8r9x.PaiApprovalItem>,
           _is.getType<_i2uwekzf.PaiDashboardBundle>,
           _is.getType<_is38610k.PaiEffectProofReceipt>,
+          _is.getType<_i20d3sko.PaiGitHubConnection>,
+          _is.getType<_i2qarljt.PaiGitHubCredential>,
+          _is.getType<_iyikb8zy.PaiGitHubRepo>,
           _is.getType<_ichfsqo6.PaiMarketAlert>,
           _is.getType<_i9qm4r78.PaiMobileCommand>,
           _is.getType<_ilplbwbj.PaiMobileDecision>,
@@ -66,6 +75,9 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i7cy8r9x.PaiApprovalItem?>,
           _is.getType<_i2uwekzf.PaiDashboardBundle?>,
           _is.getType<_is38610k.PaiEffectProofReceipt?>,
+          _is.getType<_i20d3sko.PaiGitHubConnection?>,
+          _is.getType<_i2qarljt.PaiGitHubCredential?>,
+          _is.getType<_iyikb8zy.PaiGitHubRepo?>,
           _is.getType<_ichfsqo6.PaiMarketAlert?>,
           _is.getType<_i9qm4r78.PaiMobileCommand?>,
           _is.getType<_ilplbwbj.PaiMobileDecision?>,
@@ -76,6 +88,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_iyvm0yxk.PaiSecurityAlert>>,
           _is.getType<List<_ichfsqo6.PaiMarketAlert>>,
           _is.getType<List<_i9qm4r78.PaiMobileCommand>>,
+          _is.getType<List<_iyikb8zy.PaiGitHubRepo>>,
           _is.getType<List<_ird18dvk.PaiMobileCommand>>,
           _is.getType<Map<String, dynamic>>,
           _is.getType<dynamic>,
@@ -91,6 +104,9 @@ class Protocol extends _is.DatabaseSerializationManager
           'PaiApprovalItem',
           'PaiDashboardBundle',
           'PaiEffectProofReceipt',
+          'PaiGitHubConnection',
+          'PaiGitHubCredential',
+          'PaiGitHubRepo',
           'PaiMarketAlert',
           'PaiMobileCommand',
           'PaiMobileDecision',
@@ -336,6 +352,334 @@ class Protocol extends _is.DatabaseSerializationManager
           ],
           type: 'btree',
           isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'pai_github_connection',
+      dartName: 'PaiGitHubConnection',
+      schema: 'public',
+      module: 'pai',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'organizationId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'githubUsername',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hasToken',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'tokenPreview',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'repoCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'publicRepoCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'privateRepoCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'totalOpenIssues',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'totalOpenPrs',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'failingCiCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'securityFindingsCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'lastSyncedAtIso',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'pai_gh_conn_org_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'organizationId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'pai_github_credential',
+      dartName: 'PaiGitHubCredential',
+      schema: 'public',
+      module: 'pai',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'organizationId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'githubUsername',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'personalAccessToken',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'updatedAtIso',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'pai_gh_cred_org_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'organizationId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'pai_github_repo',
+      dartName: 'PaiGitHubRepo',
+      schema: 'public',
+      module: 'pai',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'organizationId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'fullName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isPrivate',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'defaultBranch',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'primaryLanguage',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'starsCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'openIssuesCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'openPrsCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'latestCommitSha',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'latestCommitMessage',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'latestCommitAtIso',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'latestCiStatus',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'branchProtected',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hasSecurityPolicy',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+        _isp.ColumnDefinition(
+          name: 'dependabotOpenCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'secretAlertCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'exposedSensitiveFiles',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'securityScore',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'securitySummary',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'htmlUrl',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'pushedAtIso',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'pai_gh_repo_org_full_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'organizationId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'fullName',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
           isPrimary: false,
         ),
       ],
@@ -725,6 +1069,15 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is38610k.PaiEffectProofReceipt) {
       return _is38610k.PaiEffectProofReceipt.fromJson(data) as T;
     }
+    if (t == _i20d3sko.PaiGitHubConnection) {
+      return _i20d3sko.PaiGitHubConnection.fromJson(data) as T;
+    }
+    if (t == _i2qarljt.PaiGitHubCredential) {
+      return _i2qarljt.PaiGitHubCredential.fromJson(data) as T;
+    }
+    if (t == _iyikb8zy.PaiGitHubRepo) {
+      return _iyikb8zy.PaiGitHubRepo.fromJson(data) as T;
+    }
     if (t == _ichfsqo6.PaiMarketAlert) {
       return _ichfsqo6.PaiMarketAlert.fromJson(data) as T;
     }
@@ -755,6 +1108,22 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null
               ? _is38610k.PaiEffectProofReceipt.fromJson(data)
               : null)
+          as T;
+    }
+    if (t == _is.getType<_i20d3sko.PaiGitHubConnection?>()) {
+      return (data != null
+              ? _i20d3sko.PaiGitHubConnection.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_i2qarljt.PaiGitHubCredential?>()) {
+      return (data != null
+              ? _i2qarljt.PaiGitHubCredential.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_iyikb8zy.PaiGitHubRepo?>()) {
+      return (data != null ? _iyikb8zy.PaiGitHubRepo.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_ichfsqo6.PaiMarketAlert?>()) {
@@ -809,6 +1178,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iyikb8zy.PaiGitHubRepo>) {
+      return (data as List)
+              .map((e) => deserialize<_iyikb8zy.PaiGitHubRepo>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ird18dvk.PaiMobileCommand>) {
       return (data as List)
               .map((e) => deserialize<_ird18dvk.PaiMobileCommand>(e))
@@ -849,6 +1224,9 @@ class Protocol extends _is.DatabaseSerializationManager
       _i7cy8r9x.PaiApprovalItem => 'PaiApprovalItem',
       _i2uwekzf.PaiDashboardBundle => 'PaiDashboardBundle',
       _is38610k.PaiEffectProofReceipt => 'PaiEffectProofReceipt',
+      _i20d3sko.PaiGitHubConnection => 'PaiGitHubConnection',
+      _i2qarljt.PaiGitHubCredential => 'PaiGitHubCredential',
+      _iyikb8zy.PaiGitHubRepo => 'PaiGitHubRepo',
       _ichfsqo6.PaiMarketAlert => 'PaiMarketAlert',
       _i9qm4r78.PaiMobileCommand => 'PaiMobileCommand',
       _ilplbwbj.PaiMobileDecision => 'PaiMobileDecision',
@@ -876,6 +1254,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PaiDashboardBundle';
       case _is38610k.PaiEffectProofReceipt():
         return 'PaiEffectProofReceipt';
+      case _i20d3sko.PaiGitHubConnection():
+        return 'PaiGitHubConnection';
+      case _i2qarljt.PaiGitHubCredential():
+        return 'PaiGitHubCredential';
+      case _iyikb8zy.PaiGitHubRepo():
+        return 'PaiGitHubRepo';
       case _ichfsqo6.PaiMarketAlert():
         return 'PaiMarketAlert';
       case _i9qm4r78.PaiMobileCommand():
@@ -923,6 +1307,15 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'PaiEffectProofReceipt') {
       return deserialize<_is38610k.PaiEffectProofReceipt>(data['data']);
+    }
+    if (dataClassName == 'PaiGitHubConnection') {
+      return deserialize<_i20d3sko.PaiGitHubConnection>(data['data']);
+    }
+    if (dataClassName == 'PaiGitHubCredential') {
+      return deserialize<_i2qarljt.PaiGitHubCredential>(data['data']);
+    }
+    if (dataClassName == 'PaiGitHubRepo') {
+      return deserialize<_iyikb8zy.PaiGitHubRepo>(data['data']);
     }
     if (dataClassName == 'PaiMarketAlert') {
       return deserialize<_ichfsqo6.PaiMarketAlert>(data['data']);
@@ -990,6 +1383,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return _i7cy8r9x.PaiApprovalItem.t;
       case _is38610k.PaiEffectProofReceipt:
         return _is38610k.PaiEffectProofReceipt.t;
+      case _i20d3sko.PaiGitHubConnection:
+        return _i20d3sko.PaiGitHubConnection.t;
+      case _i2qarljt.PaiGitHubCredential:
+        return _i2qarljt.PaiGitHubCredential.t;
+      case _iyikb8zy.PaiGitHubRepo:
+        return _iyikb8zy.PaiGitHubRepo.t;
       case _ichfsqo6.PaiMarketAlert:
         return _ichfsqo6.PaiMarketAlert.t;
       case _i9qm4r78.PaiMobileCommand:

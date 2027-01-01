@@ -14,6 +14,8 @@ import 'package:pai_server/src/generated/protocol.dart' as _iucblnwg;
 import 'package:serverpod/serverpod.dart' as _is;
 import '../pai/pai_approval_item.dart' as _ikhs81vy;
 import '../pai/pai_effectproof_receipt.dart' as _iywwhutm;
+import '../pai/pai_github_connection.dart' as _iden4pz3;
+import '../pai/pai_github_repo.dart' as _i26371k3;
 import '../pai/pai_market_alert.dart' as _i5v1bj9w;
 import '../pai/pai_mobile_command.dart' as _ixmo5hfz;
 import '../pai/pai_security_alert.dart' as _i9v9y4ez;
@@ -28,6 +30,8 @@ abstract class PaiDashboardBundle
     required this.securityAlerts,
     required this.marketAlerts,
     required this.commands,
+    this.githubConnection,
+    required this.githubRepos,
   });
 
   factory PaiDashboardBundle({
@@ -37,6 +41,8 @@ abstract class PaiDashboardBundle
     required List<_i9v9y4ez.PaiSecurityAlert> securityAlerts,
     required List<_i5v1bj9w.PaiMarketAlert> marketAlerts,
     required List<_ixmo5hfz.PaiMobileCommand> commands,
+    _iden4pz3.PaiGitHubConnection? githubConnection,
+    required List<_i26371k3.PaiGitHubRepo> githubRepos,
   }) = _PaiDashboardBundleImpl;
 
   factory PaiDashboardBundle.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -66,6 +72,15 @@ abstract class PaiDashboardBundle
           .deserialize<List<_ixmo5hfz.PaiMobileCommand>>(
             jsonSerialization['commands'],
           ),
+      githubConnection: jsonSerialization['githubConnection'] == null
+          ? null
+          : _iucblnwg.Protocol().deserialize<_iden4pz3.PaiGitHubConnection>(
+              jsonSerialization['githubConnection'],
+            ),
+      githubRepos: _iucblnwg.Protocol()
+          .deserialize<List<_i26371k3.PaiGitHubRepo>>(
+            jsonSerialization['githubRepos'],
+          ),
     );
   }
 
@@ -81,6 +96,10 @@ abstract class PaiDashboardBundle
 
   List<_ixmo5hfz.PaiMobileCommand> commands;
 
+  _iden4pz3.PaiGitHubConnection? githubConnection;
+
+  List<_i26371k3.PaiGitHubRepo> githubRepos;
+
   /// Returns a shallow copy of this [PaiDashboardBundle]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -92,6 +111,9 @@ abstract class PaiDashboardBundle
     List<_i9v9y4ez.PaiSecurityAlert>? securityAlerts,
     List<_i5v1bj9w.PaiMarketAlert>? marketAlerts,
     List<_ixmo5hfz.PaiMobileCommand>? commands,
+    _iden4pz3.PaiGitHubConnection? githubConnection =
+        const _UndefinedPaiDashboardBundle$githubConnection(),
+    List<_i26371k3.PaiGitHubRepo>? githubRepos,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -103,6 +125,9 @@ abstract class PaiDashboardBundle
       'securityAlerts': securityAlerts.toJson(valueToJson: (v) => v.toJson()),
       'marketAlerts': marketAlerts.toJson(valueToJson: (v) => v.toJson()),
       'commands': commands.toJson(valueToJson: (v) => v.toJson()),
+      if (githubConnection != null)
+        'githubConnection': githubConnection?.toJson(),
+      'githubRepos': githubRepos.toJson(valueToJson: (v) => v.toJson()),
     };
   }
 
@@ -120,6 +145,11 @@ abstract class PaiDashboardBundle
         valueToJson: (v) => v.toJsonForProtocol(),
       ),
       'commands': commands.toJson(valueToJson: (v) => v.toJsonForProtocol()),
+      if (githubConnection != null)
+        'githubConnection': githubConnection?.toJsonForProtocol(),
+      'githubRepos': githubRepos.toJson(
+        valueToJson: (v) => v.toJsonForProtocol(),
+      ),
     };
   }
 
@@ -134,6 +164,12 @@ class _UndefinedPaiDashboardBundle$snapshot extends _is.UndefinedSentinel
   const _UndefinedPaiDashboardBundle$snapshot();
 }
 
+class _UndefinedPaiDashboardBundle$githubConnection
+    extends _is.UndefinedSentinel
+    implements _iden4pz3.PaiGitHubConnection {
+  const _UndefinedPaiDashboardBundle$githubConnection();
+}
+
 class _PaiDashboardBundleImpl extends PaiDashboardBundle {
   _PaiDashboardBundleImpl({
     _inp8b7p7.PaiWorkspaceSnapshot? snapshot,
@@ -142,6 +178,8 @@ class _PaiDashboardBundleImpl extends PaiDashboardBundle {
     required List<_i9v9y4ez.PaiSecurityAlert> securityAlerts,
     required List<_i5v1bj9w.PaiMarketAlert> marketAlerts,
     required List<_ixmo5hfz.PaiMobileCommand> commands,
+    _iden4pz3.PaiGitHubConnection? githubConnection,
+    required List<_i26371k3.PaiGitHubRepo> githubRepos,
   }) : super._(
          snapshot: snapshot,
          approvals: approvals,
@@ -149,6 +187,8 @@ class _PaiDashboardBundleImpl extends PaiDashboardBundle {
          securityAlerts: securityAlerts,
          marketAlerts: marketAlerts,
          commands: commands,
+         githubConnection: githubConnection,
+         githubRepos: githubRepos,
        );
 
   /// Returns a shallow copy of this [PaiDashboardBundle]
@@ -163,6 +203,9 @@ class _PaiDashboardBundleImpl extends PaiDashboardBundle {
     List<_i9v9y4ez.PaiSecurityAlert>? securityAlerts,
     List<_i5v1bj9w.PaiMarketAlert>? marketAlerts,
     List<_ixmo5hfz.PaiMobileCommand>? commands,
+    _iden4pz3.PaiGitHubConnection? githubConnection =
+        const _UndefinedPaiDashboardBundle$githubConnection(),
+    List<_i26371k3.PaiGitHubRepo>? githubRepos,
   }) {
     return PaiDashboardBundle(
       snapshot: snapshot is _is.UndefinedSentinel
@@ -177,6 +220,11 @@ class _PaiDashboardBundleImpl extends PaiDashboardBundle {
       marketAlerts:
           marketAlerts ?? this.marketAlerts.map((e0) => e0.copyWith()).toList(),
       commands: commands ?? this.commands.map((e0) => e0.copyWith()).toList(),
+      githubConnection: githubConnection is _is.UndefinedSentinel
+          ? this.githubConnection?.copyWith()
+          : githubConnection,
+      githubRepos:
+          githubRepos ?? this.githubRepos.map((e0) => e0.copyWith()).toList(),
     );
   }
 }

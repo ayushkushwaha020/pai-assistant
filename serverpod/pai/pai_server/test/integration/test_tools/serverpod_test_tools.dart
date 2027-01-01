@@ -18,6 +18,8 @@ import 'package:pai_server/src/generated/pai/pai_approval_item.dart'
     as _if6gvc3l;
 import 'package:pai_server/src/generated/pai/pai_dashboard_bundle.dart'
     as _i6bc3ml2;
+import 'package:pai_server/src/generated/pai/pai_github_connection.dart'
+    as _i6phonv8;
 import 'package:pai_server/src/generated/pai/pai_mobile_command.dart'
     as _ird18dvk;
 import 'package:pai_server/src/generated/pai/pai_mobile_decision.dart'
@@ -171,6 +173,8 @@ class TestEndpoints {
 
   late final _CommandEndpoint command;
 
+  late final _GitHubEndpoint gitHub;
+
   late final _GovernanceEndpoint governance;
 }
 
@@ -194,6 +198,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     command = _CommandEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    gitHub = _GitHubEndpoint(
       endpoints,
       serializationManager,
     );
@@ -708,7 +716,6 @@ class _CommandEndpoint {
 
   _ida.Future<_ird18dvk.PaiMobileCommand> submitMobileInstruction(
     _ist.TestSessionBuilder sessionBuilder,
-    String organizationId,
     String instruction,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -722,10 +729,7 @@ class _CommandEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'command',
           methodName: 'submitMobileInstruction',
-          parameters: _ist.testObjectToJson({
-            'organizationId': organizationId,
-            'instruction': instruction,
-          }),
+          parameters: _ist.testObjectToJson({'instruction': instruction}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -743,7 +747,6 @@ class _CommandEndpoint {
 
   _ida.Future<_izkd4e4w.PaiWorkspaceSnapshot> toggleEmergencyPause(
     _ist.TestSessionBuilder sessionBuilder,
-    String organizationId,
     bool paused,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -757,10 +760,7 @@ class _CommandEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'command',
           methodName: 'toggleEmergencyPause',
-          parameters: _ist.testObjectToJson({
-            'organizationId': organizationId,
-            'paused': paused,
-          }),
+          parameters: _ist.testObjectToJson({'paused': paused}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -841,6 +841,112 @@ class _CommandEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_ird18dvk.PaiMobileCommand>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _GitHubEndpoint {
+  _GitHubEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_i6phonv8.PaiGitHubConnection> connectAndSync(
+    _ist.TestSessionBuilder sessionBuilder,
+    String githubUsername,
+    String? personalAccessToken,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'gitHub',
+            method: 'connectAndSync',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'gitHub',
+          methodName: 'connectAndSync',
+          parameters: _ist.testObjectToJson({
+            'githubUsername': githubUsername,
+            'personalAccessToken': personalAccessToken,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i6phonv8.PaiGitHubConnection>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i6phonv8.PaiGitHubConnection> refreshGitHub(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'gitHub',
+            method: 'refreshGitHub',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'gitHub',
+          methodName: 'refreshGitHub',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i6phonv8.PaiGitHubConnection>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<bool> disconnectGitHub(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'gitHub',
+            method: 'disconnectGitHub',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'gitHub',
+          methodName: 'disconnectGitHub',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<bool>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -931,7 +1037,6 @@ class _GovernanceEndpoint {
 
   _ida.Future<_i6bc3ml2.PaiDashboardBundle> getDashboardBundle(
     _ist.TestSessionBuilder sessionBuilder,
-    String organizationId,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -944,7 +1049,7 @@ class _GovernanceEndpoint {
           createSessionCallback: (_) => _localUniqueSession,
           endpointPath: 'governance',
           methodName: 'getDashboardBundle',
-          parameters: _ist.testObjectToJson({'organizationId': organizationId}),
+          parameters: _ist.testObjectToJson({}),
           serializationManager: _serializationManager,
         );
         var _localReturnValue =
@@ -964,7 +1069,6 @@ class _GovernanceEndpoint {
     _ist.TestSessionBuilder sessionBuilder,
     String externalId,
     String decision,
-    String decidedBy,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -980,7 +1084,6 @@ class _GovernanceEndpoint {
           parameters: _ist.testObjectToJson({
             'externalId': externalId,
             'decision': decision,
-            'decidedBy': decidedBy,
           }),
           serializationManager: _serializationManager,
         );

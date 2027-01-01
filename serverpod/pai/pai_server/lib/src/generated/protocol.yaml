@@ -20,6 +20,10 @@ command:
   - toggleEmergencyPause:
   - pollPendingCommands:
   - completeCommandFromDesktop:
+gitHub:
+  - connectAndSync:
+  - refreshGitHub:
+  - disconnectGitHub:
 governance:
   - syncFromDesktop:
   - pullPendingMobileDecisions:

@@ -6,3 +6,5 @@ fields:
   securityAlerts: List<PaiSecurityAlert>
   marketAlerts: List<PaiMarketAlert>
   commands: List<PaiMobileCommand>
+  githubConnection: PaiGitHubConnection?
+  githubRepos: List<PaiGitHubRepo>

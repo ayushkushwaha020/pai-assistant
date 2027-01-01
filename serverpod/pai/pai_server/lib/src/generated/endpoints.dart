@@ -19,6 +19,7 @@ import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 import '../pai/command_endpoint.dart' as _ijvljjxr;
+import '../pai/github_endpoint.dart' as _ixfhefwm;
 import '../pai/governance_endpoint.dart' as _ilr1cd3j;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -56,6 +57,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'command',
+          null,
+        ),
+      'gitHub': _ixfhefwm.GitHubEndpoint()
+        ..initialize(
+          server,
+          'gitHub',
           null,
         ),
       'governance': _ilr1cd3j.GovernanceEndpoint()
@@ -391,11 +398,6 @@ class Endpoints extends _is.EndpointDispatch {
         'submitMobileInstruction': _is.MethodConnector(
           name: 'submitMobileInstruction',
           params: {
-            'organizationId': _is.ParameterDescription(
-              name: 'organizationId',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
             'instruction': _is.ParameterDescription(
               name: 'instruction',
               type: _is.getType<String>(),
@@ -409,18 +411,12 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['command'] as _ijvljjxr.CommandEndpoint)
                   .submitMobileInstruction(
                     session,
-                    params['organizationId'],
                     params['instruction'],
                   ),
         ),
         'toggleEmergencyPause': _is.MethodConnector(
           name: 'toggleEmergencyPause',
           params: {
-            'organizationId': _is.ParameterDescription(
-              name: 'organizationId',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
             'paused': _is.ParameterDescription(
               name: 'paused',
               type: _is.getType<bool>(),
@@ -434,7 +430,6 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['command'] as _ijvljjxr.CommandEndpoint)
                   .toggleEmergencyPause(
                     session,
-                    params['organizationId'],
                     params['paused'],
                   ),
         ),
@@ -496,6 +491,57 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
+    connectors['gitHub'] = _is.EndpointConnector(
+      name: 'gitHub',
+      endpoint: endpoints['gitHub']!,
+      methodConnectors: {
+        'connectAndSync': _is.MethodConnector(
+          name: 'connectAndSync',
+          params: {
+            'githubUsername': _is.ParameterDescription(
+              name: 'githubUsername',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'personalAccessToken': _is.ParameterDescription(
+              name: 'personalAccessToken',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['gitHub'] as _ixfhefwm.GitHubEndpoint)
+                  .connectAndSync(
+                    session,
+                    params['githubUsername'],
+                    params['personalAccessToken'],
+                  ),
+        ),
+        'refreshGitHub': _is.MethodConnector(
+          name: 'refreshGitHub',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['gitHub'] as _ixfhefwm.GitHubEndpoint)
+                  .refreshGitHub(session),
+        ),
+        'disconnectGitHub': _is.MethodConnector(
+          name: 'disconnectGitHub',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['gitHub'] as _ixfhefwm.GitHubEndpoint)
+                  .disconnectGitHub(session),
+        ),
+      },
+    );
     connectors['governance'] = _is.EndpointConnector(
       name: 'governance',
       endpoint: endpoints['governance']!,
@@ -554,23 +600,14 @@ class Endpoints extends _is.EndpointDispatch {
         ),
         'getDashboardBundle': _is.MethodConnector(
           name: 'getDashboardBundle',
-          params: {
-            'organizationId': _is.ParameterDescription(
-              name: 'organizationId',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-          },
+          params: {},
           call:
               (
                 _is.Session session,
                 Map<String, dynamic> params,
               ) async =>
                   (endpoints['governance'] as _ilr1cd3j.GovernanceEndpoint)
-                      .getDashboardBundle(
-                        session,
-                        params['organizationId'],
-                      ),
+                      .getDashboardBundle(session),
         ),
         'decideApprovalFromMobile': _is.MethodConnector(
           name: 'decideApprovalFromMobile',
@@ -585,11 +622,6 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
-            'decidedBy': _is.ParameterDescription(
-              name: 'decidedBy',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
           },
           call:
               (
@@ -601,7 +633,6 @@ class Endpoints extends _is.EndpointDispatch {
                         session,
                         params['externalId'],
                         params['decision'],
-                        params['decidedBy'],
                       ),
         ),
       },

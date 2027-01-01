@@ -1,0 +1,29 @@
+class: PaiGitHubRepo
+table: pai_github_repo
+fields:
+  organizationId: String
+  fullName: String
+  name: String
+  isPrivate: bool
+  defaultBranch: String
+  primaryLanguage: String
+  starsCount: int
+  openIssuesCount: int
+  openPrsCount: int
+  latestCommitSha: String
+  latestCommitMessage: String
+  latestCommitAtIso: String
+  latestCiStatus: String
+  branchProtected: bool
+  hasSecurityPolicy: bool
+  dependabotOpenCount: int
+  secretAlertCount: int
+  exposedSensitiveFiles: String
+  securityScore: int
+  securitySummary: String
+  htmlUrl: String
+  pushedAtIso: String
+indexes:
+  pai_gh_repo_org_full_idx:
+    fields: organizationId, fullName
+    unique: true

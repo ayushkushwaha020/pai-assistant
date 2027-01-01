@@ -24,6 +24,8 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 import 'pai/pai_approval_item.dart' as _i7cy8r9x;
 import 'pai/pai_dashboard_bundle.dart' as _i2uwekzf;
 import 'pai/pai_effectproof_receipt.dart' as _is38610k;
+import 'pai/pai_github_connection.dart' as _i20d3sko;
+import 'pai/pai_github_repo.dart' as _iyikb8zy;
 import 'pai/pai_market_alert.dart' as _ichfsqo6;
 import 'pai/pai_mobile_command.dart' as _i9qm4r78;
 import 'pai/pai_mobile_decision.dart' as _ilplbwbj;
@@ -33,6 +35,8 @@ export 'greetings/greeting.dart';
 export 'pai/pai_approval_item.dart';
 export 'pai/pai_dashboard_bundle.dart';
 export 'pai/pai_effectproof_receipt.dart';
+export 'pai/pai_github_connection.dart';
+export 'pai/pai_github_repo.dart';
 export 'pai/pai_market_alert.dart';
 export 'pai/pai_mobile_command.dart';
 export 'pai/pai_mobile_decision.dart';
@@ -57,6 +61,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i7cy8r9x.PaiApprovalItem>,
           _isc.getType<_i2uwekzf.PaiDashboardBundle>,
           _isc.getType<_is38610k.PaiEffectProofReceipt>,
+          _isc.getType<_i20d3sko.PaiGitHubConnection>,
+          _isc.getType<_iyikb8zy.PaiGitHubRepo>,
           _isc.getType<_ichfsqo6.PaiMarketAlert>,
           _isc.getType<_i9qm4r78.PaiMobileCommand>,
           _isc.getType<_ilplbwbj.PaiMobileDecision>,
@@ -66,6 +72,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i7cy8r9x.PaiApprovalItem?>,
           _isc.getType<_i2uwekzf.PaiDashboardBundle?>,
           _isc.getType<_is38610k.PaiEffectProofReceipt?>,
+          _isc.getType<_i20d3sko.PaiGitHubConnection?>,
+          _isc.getType<_iyikb8zy.PaiGitHubRepo?>,
           _isc.getType<_ichfsqo6.PaiMarketAlert?>,
           _isc.getType<_i9qm4r78.PaiMobileCommand?>,
           _isc.getType<_ilplbwbj.PaiMobileDecision?>,
@@ -76,6 +84,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_iyvm0yxk.PaiSecurityAlert>>,
           _isc.getType<List<_ichfsqo6.PaiMarketAlert>>,
           _isc.getType<List<_i9qm4r78.PaiMobileCommand>>,
+          _isc.getType<List<_iyikb8zy.PaiGitHubRepo>>,
           _isc.getType<List<_ii5ntjkv.PaiMobileCommand>>,
           _isc.getType<Map<String, dynamic>>,
           _isc.getType<dynamic>,
@@ -90,6 +99,8 @@ class Protocol extends _isc.SerializationManager
           'PaiApprovalItem',
           'PaiDashboardBundle',
           'PaiEffectProofReceipt',
+          'PaiGitHubConnection',
+          'PaiGitHubRepo',
           'PaiMarketAlert',
           'PaiMobileCommand',
           'PaiMobileDecision',
@@ -134,6 +145,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _is38610k.PaiEffectProofReceipt) {
       return _is38610k.PaiEffectProofReceipt.fromJson(data) as T;
     }
+    if (t == _i20d3sko.PaiGitHubConnection) {
+      return _i20d3sko.PaiGitHubConnection.fromJson(data) as T;
+    }
+    if (t == _iyikb8zy.PaiGitHubRepo) {
+      return _iyikb8zy.PaiGitHubRepo.fromJson(data) as T;
+    }
     if (t == _ichfsqo6.PaiMarketAlert) {
       return _ichfsqo6.PaiMarketAlert.fromJson(data) as T;
     }
@@ -164,6 +181,16 @@ class Protocol extends _isc.SerializationManager
       return (data != null
               ? _is38610k.PaiEffectProofReceipt.fromJson(data)
               : null)
+          as T;
+    }
+    if (t == _isc.getType<_i20d3sko.PaiGitHubConnection?>()) {
+      return (data != null
+              ? _i20d3sko.PaiGitHubConnection.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _isc.getType<_iyikb8zy.PaiGitHubRepo?>()) {
+      return (data != null ? _iyikb8zy.PaiGitHubRepo.fromJson(data) : null)
           as T;
     }
     if (t == _isc.getType<_ichfsqo6.PaiMarketAlert?>()) {
@@ -218,6 +245,12 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iyikb8zy.PaiGitHubRepo>) {
+      return (data as List)
+              .map((e) => deserialize<_iyikb8zy.PaiGitHubRepo>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ii5ntjkv.PaiMobileCommand>) {
       return (data as List)
               .map((e) => deserialize<_ii5ntjkv.PaiMobileCommand>(e))
@@ -258,6 +291,8 @@ class Protocol extends _isc.SerializationManager
       _i7cy8r9x.PaiApprovalItem => 'PaiApprovalItem',
       _i2uwekzf.PaiDashboardBundle => 'PaiDashboardBundle',
       _is38610k.PaiEffectProofReceipt => 'PaiEffectProofReceipt',
+      _i20d3sko.PaiGitHubConnection => 'PaiGitHubConnection',
+      _iyikb8zy.PaiGitHubRepo => 'PaiGitHubRepo',
       _ichfsqo6.PaiMarketAlert => 'PaiMarketAlert',
       _i9qm4r78.PaiMobileCommand => 'PaiMobileCommand',
       _ilplbwbj.PaiMobileDecision => 'PaiMobileDecision',
@@ -285,6 +320,10 @@ class Protocol extends _isc.SerializationManager
         return 'PaiDashboardBundle';
       case _is38610k.PaiEffectProofReceipt():
         return 'PaiEffectProofReceipt';
+      case _i20d3sko.PaiGitHubConnection():
+        return 'PaiGitHubConnection';
+      case _iyikb8zy.PaiGitHubRepo():
+        return 'PaiGitHubRepo';
       case _ichfsqo6.PaiMarketAlert():
         return 'PaiMarketAlert';
       case _i9qm4r78.PaiMobileCommand():
@@ -328,6 +367,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'PaiEffectProofReceipt') {
       return deserialize<_is38610k.PaiEffectProofReceipt>(data['data']);
+    }
+    if (dataClassName == 'PaiGitHubConnection') {
+      return deserialize<_i20d3sko.PaiGitHubConnection>(data['data']);
+    }
+    if (dataClassName == 'PaiGitHubRepo') {
+      return deserialize<_iyikb8zy.PaiGitHubRepo>(data['data']);
     }
     if (dataClassName == 'PaiMarketAlert') {
       return deserialize<_ichfsqo6.PaiMarketAlert>(data['data']);

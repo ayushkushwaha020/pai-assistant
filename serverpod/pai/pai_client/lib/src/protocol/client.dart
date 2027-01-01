@@ -17,6 +17,8 @@ import 'package:pai_client/src/protocol/pai/pai_approval_item.dart'
     as _ibxec77d;
 import 'package:pai_client/src/protocol/pai/pai_dashboard_bundle.dart'
     as _ia0b4v4j;
+import 'package:pai_client/src/protocol/pai/pai_github_connection.dart'
+    as _isakz9hn;
 import 'package:pai_client/src/protocol/pai/pai_mobile_command.dart'
     as _ii5ntjkv;
 import 'package:pai_client/src/protocol/pai/pai_mobile_decision.dart'
@@ -387,27 +389,19 @@ class EndpointCommand extends _isc.EndpointRef {
   String get name => 'command';
 
   _ida.Future<_ii5ntjkv.PaiMobileCommand> submitMobileInstruction(
-    String organizationId,
     String instruction,
   ) => caller.callServerEndpoint<_ii5ntjkv.PaiMobileCommand>(
     'command',
     'submitMobileInstruction',
-    {
-      'organizationId': organizationId,
-      'instruction': instruction,
-    },
+    {'instruction': instruction},
   );
 
   _ida.Future<_ist5g7rg.PaiWorkspaceSnapshot> toggleEmergencyPause(
-    String organizationId,
     bool paused,
   ) => caller.callServerEndpoint<_ist5g7rg.PaiWorkspaceSnapshot>(
     'command',
     'toggleEmergencyPause',
-    {
-      'organizationId': organizationId,
-      'paused': paused,
-    },
+    {'paused': paused},
   );
 
   _ida.Future<List<_ii5ntjkv.PaiMobileCommand>> pollPendingCommands(
@@ -434,6 +428,39 @@ class EndpointCommand extends _isc.EndpointRef {
       'commandId': commandId,
       'responseSummary': responseSummary,
     },
+  );
+}
+
+/// {@category Endpoint}
+class EndpointGitHub extends _isc.EndpointRef {
+  EndpointGitHub(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'gitHub';
+
+  _ida.Future<_isakz9hn.PaiGitHubConnection> connectAndSync(
+    String githubUsername,
+    String? personalAccessToken,
+  ) => caller.callServerEndpoint<_isakz9hn.PaiGitHubConnection>(
+    'gitHub',
+    'connectAndSync',
+    {
+      'githubUsername': githubUsername,
+      'personalAccessToken': personalAccessToken,
+    },
+  );
+
+  _ida.Future<_isakz9hn.PaiGitHubConnection> refreshGitHub() =>
+      caller.callServerEndpoint<_isakz9hn.PaiGitHubConnection>(
+        'gitHub',
+        'refreshGitHub',
+        {},
+      );
+
+  _ida.Future<bool> disconnectGitHub() => caller.callServerEndpoint<bool>(
+    'gitHub',
+    'disconnectGitHub',
+    {},
   );
 }
 
@@ -468,25 +495,23 @@ class EndpointGovernance extends _isc.EndpointRef {
     },
   );
 
-  _ida.Future<_ia0b4v4j.PaiDashboardBundle> getDashboardBundle(
-    String organizationId,
-  ) => caller.callServerEndpoint<_ia0b4v4j.PaiDashboardBundle>(
-    'governance',
-    'getDashboardBundle',
-    {'organizationId': organizationId},
-  );
+  /// Returns strictly the signed-in user's workspace bundle (zero auto-seeded fake data).
+  _ida.Future<_ia0b4v4j.PaiDashboardBundle> getDashboardBundle() =>
+      caller.callServerEndpoint<_ia0b4v4j.PaiDashboardBundle>(
+        'governance',
+        'getDashboardBundle',
+        {},
+      );
 
   _ida.Future<_ibxec77d.PaiApprovalItem> decideApprovalFromMobile(
     String externalId,
     String decision,
-    String decidedBy,
   ) => caller.callServerEndpoint<_ibxec77d.PaiApprovalItem>(
     'governance',
     'decideApprovalFromMobile',
     {
       'externalId': externalId,
       'decision': decision,
-      'decidedBy': decidedBy,
     },
   );
 }
@@ -537,6 +562,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointCommand command = EndpointCommand(this);
 
+  late final EndpointGitHub gitHub = EndpointGitHub(this);
+
   late final EndpointGovernance governance = EndpointGovernance(this);
 
   late final Modules modules = Modules(this);
@@ -547,6 +574,7 @@ class Client extends _isc.ServerpodClientShared {
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
     'command': command,
+    'gitHub': gitHub,
     'governance': governance,
   };
 

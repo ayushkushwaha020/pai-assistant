@@ -5,6 +5,7 @@ import 'package:pai_client/pai_client.dart';
 
 import 'client.dart';
 import 'screens/pai_home_shell.dart';
+import 'screens/sign_in_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +41,9 @@ class PaiApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: PaiHomeShell(initialBundle: initialBundle),
+      home: initialBundle != null
+          ? PaiHomeShell(initialBundle: initialBundle)
+          : const SignInScreen(child: PaiHomeShell()),
     );
   }
 }

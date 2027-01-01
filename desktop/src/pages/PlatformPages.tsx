@@ -17,19 +17,209 @@ export function IntegrationsPage() {
       scopes: { scope: string; access_mode: string; granted: boolean }[];
     }[]
   >([]);
+  const [ghStatus, setGhStatus] = useState<{
+    connected: boolean;
+    connection: {
+      github_username: string;
+      has_token: boolean;
+      token_preview: string;
+      repo_count: number;
+      public_repo_count: number;
+      private_repo_count: number;
+      total_open_issues: number;
+      total_open_prs: number;
+      failing_ci_count: number;
+      security_findings_count: number;
+      last_synced_at_iso: string;
+    } | null;
+    repos: {
+      full_name: string;
+      is_private: boolean;
+      default_branch: string;
+      primary_language: string;
+      open_issues_count: number;
+      open_prs_count: number;
+      latest_ci_status: string;
+      latest_commit_sha: string;
+      latest_commit_message: string;
+      security_score: number;
+      security_summary: string;
+    }[];
+  } | null>(null);
+  const [ghUser, setGhUser] = useState('');
+  const [ghPat, setGhPat] = useState('');
+  const [ghMsg, setGhMsg] = useState<string | null>(null);
+  const [ghBusy, setGhBusy] = useState(false);
+
+  async function loadAll() {
+    const [ws, gh] = await Promise.all([
+      api.request<{ integrations: typeof integrations }>('/workspace/overview'),
+      api.request<typeof ghStatus>('/integrations/github/status'),
+    ]);
+    setIntegrations(ws.integrations);
+    setGhStatus(gh);
+    if (gh?.connection?.github_username && !ghUser) {
+      setGhUser(gh.connection.github_username);
+    }
+  }
 
   useEffect(() => {
-    api.request<{ integrations: typeof integrations }>('/workspace/overview').then((r) => setIntegrations(r.integrations));
+    loadAll();
   }, []);
+
+  async function handleGitHubConnect() {
+    setGhBusy(true);
+    setGhMsg(null);
+    try {
+      const res = await api.request<typeof ghStatus>('/integrations/github/connect', {
+        method: 'POST',
+        body: JSON.stringify({
+          github_username: ghUser,
+          personal_access_token: ghPat || null,
+        }),
+      });
+      setGhPat('');
+      setGhStatus(res);
+      await loadAll();
+      setGhMsg(`Synced ${res?.connection?.repo_count ?? 0} real repositories.`);
+    } catch (err) {
+      setGhMsg(err instanceof Error ? err.message : 'GitHub connection failed.');
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
+  async function handleGitHubRescan() {
+    setGhBusy(true);
+    setGhMsg(null);
+    try {
+      const res = await api.request<typeof ghStatus>('/integrations/github/sync', { method: 'POST' });
+      setGhStatus(res);
+      await loadAll();
+      setGhMsg(`Rescanned ${res?.connection?.repo_count ?? 0} repositories.`);
+    } catch (err) {
+      setGhMsg(err instanceof Error ? err.message : 'Rescan failed.');
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
+  async function handleGitHubDisconnect() {
+    setGhBusy(true);
+    try {
+      await api.request('/integrations/github', { method: 'DELETE' });
+      setGhPat('');
+      await loadAll();
+      setGhMsg('Disconnected GitHub and cleared cached tokens.');
+    } finally {
+      setGhBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-100">Integrations &amp; Scopes</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Least-privilege OAuth &amp; local resource integrations; encrypted credentials stored locally and never sent to the frontend.
+          Least-privilege OAuth, real GitHub repository telemetry, and local DPAPI-encrypted credentials (never returned to the frontend).
         </p>
       </div>
+
+      <section className="rounded-xl border border-slate-800 bg-[#0d1424] p-5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-100">GitHub Repositories &amp; Security Audit</h2>
+            <p className="mt-1 text-slate-400">
+              Connect your GitHub username (public repos) or Personal Access Token (private repos, Dependabot, secret scanning, branch protection).
+            </p>
+          </div>
+          {ghStatus?.connected && ghStatus.connection ? (
+            <Badge tone="green">
+              @{ghStatus.connection.github_username} ({ghStatus.connection.repo_count} repos)
+            </Badge>
+          ) : (
+            <Badge tone="amber">Not Connected</Badge>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input
+            aria-label="GitHub Username"
+            placeholder="GitHub username (e.g. ayushkushwaha020)"
+            value={ghUser}
+            onChange={(e) => setGhUser(e.target.value)}
+            className="min-w-52 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+          />
+          <input
+            aria-label="GitHub Personal Access Token"
+            type="password"
+            placeholder={
+              ghStatus?.connection?.has_token
+                ? `Saved in DPAPI (${ghStatus.connection.token_preview})`
+                : 'Optional PAT (ghp_... / github_pat_...)'
+            }
+            value={ghPat}
+            onChange={(e) => setGhPat(e.target.value)}
+            className="min-w-60 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+          />
+          <button
+            type="button"
+            disabled={ghBusy}
+            onClick={handleGitHubConnect}
+            className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+          >
+            {ghBusy ? 'Scanning...' : 'Connect & Scan'}
+          </button>
+          {ghStatus?.connected ? (
+            <>
+              <button
+                type="button"
+                disabled={ghBusy}
+                onClick={handleGitHubRescan}
+                className="rounded-lg border border-slate-700 px-3 py-2 text-slate-200 hover:bg-slate-800"
+              >
+                Rescan
+              </button>
+              <button
+                type="button"
+                disabled={ghBusy}
+                onClick={handleGitHubDisconnect}
+                className="rounded-lg border border-rose-500/40 px-3 py-2 text-rose-300 hover:bg-rose-500/15"
+              >
+                Disconnect
+              </button>
+            </>
+          ) : null}
+        </div>
+        {ghMsg ? <p className="mt-2 text-emerald-300">{ghMsg}</p> : null}
+
+        {ghStatus?.repos && ghStatus.repos.length > 0 ? (
+          <div className="mt-4 space-y-2">
+            {ghStatus.repos.map((r) => (
+              <div key={r.full_name} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-100">{r.full_name}</span>
+                  <div className="flex items-center gap-2">
+                    <Badge tone={r.latest_ci_status === 'FAILURE' ? 'red' : 'blue'}>
+                      CI: {r.latest_ci_status}
+                    </Badge>
+                    <Badge tone={r.security_score >= 85 ? 'green' : r.security_score >= 65 ? 'amber' : 'red'}>
+                      Score {r.security_score}/100
+                    </Badge>
+                  </div>
+                </div>
+                <div className="mt-1 text-slate-400">
+                  {r.is_private ? 'Private' : 'Public'} &bull; {r.primary_language} &bull; {r.default_branch} &bull; PRs: {r.open_prs_count} &bull; Issues: {r.open_issues_count}
+                </div>
+                <div className="mt-1 text-slate-300">
+                  Latest ({r.latest_commit_sha || 'n/a'}): {r.latest_commit_message}
+                </div>
+                <div className="mt-1 text-amber-300">Security: {r.security_summary}</div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {integrations.map((intg) => (
